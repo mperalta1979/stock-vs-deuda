@@ -270,7 +270,7 @@ td.okv{color:var(--ok);font-weight:700}
       <button class="btn" type="button" id="grSave" style="margin-top:12px">Guardar y publicar para vendedores</button>
     </div>
   </div>
-  <div class="filters"><b style="font-size:14px">Usuarios</b><button class="btn sec sm" id="mRefresh" style="margin-left:auto">↻ Actualizar lista</button></div>
+  <div class="filters"><b style="font-size:14px">Usuarios</b><button class="btn sec sm" id="mAllCC" style="margin-left:auto">Pedir cambio de clave a todos (menos Administradores)</button><button class="btn sec sm" id="mRefresh">↻ Actualizar lista</button></div>
   <div class="tablewrap"><table class="utable"><thead><tr><th>NOMBRE</th><th>USUARIO</th><th>ROL</th><th>ESTADO</th><th>CLAVE</th><th>ACCIONES</th></tr></thead><tbody id="mUsers"></tbody></table></div>
   </section>
 
@@ -936,7 +936,9 @@ async function publishData(){
 }
 $('loginForm').addEventListener('submit', async e=>{
   e.preventDefault(); $('lgErr').textContent=''; $('lgBtn').disabled=true;
-  try{ await FB.login(toEmail($('lgUser').value), $('lgPass').value); $('lgPass').value=''; }
+  try{ const u=$('lgUser').value.trim().toLowerCase(), pw=$('lgPass').value;
+    try{ await FB.login(toEmail(u), pw); }
+    catch(e1){ if(u.includes('@') || !/invalid-credential|user-not-found|wrong-password/.test(e1.code||'')) throw e1; await FB.login(u+ALT, pw).catch(()=>{ throw e1; }); } $('lgPass').value=''; }
   catch(err){
     const c=err.code||'';
     $('lgErr').textContent = /invalid-credential|wrong-password|user-not-found|invalid-email/.test(c) ? 'Usuario o clave incorrectos.' : c==='auth/too-many-requests' ? 'Demasiados intentos. Espera unos minutos.' : c==='auth/network-request-failed' ? 'Sin conexión a internet.' : 'No se pudo ingresar ('+c+').';
@@ -1000,9 +1002,9 @@ $('ccForm').addEventListener('submit', async e=>{
 $('btnLogout').addEventListener('click', async ()=>{ closePop(); await FB.logout(); });
 
 // ---------- Maestro de usuarios (solo Administrador) ----------
-const DOM = '@stockvsdeuda.app';
+const DOM = '@petroflex.cl', ALT = '@stockvsdeuda.app';
 const toEmail = (u)=>{ u=String(u||'').trim().toLowerCase(); return u.includes('@') ? u : u+DOM; };
-const toUser = (e)=>{ e=String(e||''); return e.endsWith(DOM) ? e.slice(0,-DOM.length) : e; };
+const toUser = (e)=>{ e=String(e||''); return e.endsWith(DOM) ? e.slice(0,-DOM.length) : e.endsWith(ALT) ? e.slice(0,-ALT.length) : e; };
 const genUser = (nombre)=>{ const w=String(nombre||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z\s]/g,' ').trim().split(/\s+/).filter(Boolean); return w.length>=2 ? w[0][0]+w[1] : (w[0]||''); };
 const ROL_IN = (r)=>{ const n=norm(r); return n.startsWith('admin') ? 'admin' : n.startsWith('program') ? 'programador' : n.startsWith('vend') ? 'vendedor' : ''; };
 function mlog(t, ok){ const d=document.createElement('div'); d.className=ok?'ok':'er'; d.textContent=(ok?'✔ ':'✖ ')+t; $('mLog').prepend(d); }
@@ -1050,6 +1052,13 @@ $('mPass').addEventListener('submit', async e=>{
   catch(err){ toast('No se pudo cambiar: '+errTxt(err), true); }
 });
 $('mRefresh').addEventListener('click', loadUsers);
+$('mAllCC').addEventListener('click', async ()=>{
+  let list=[]; try{ list=await FB.listUsers(); }catch(e){ toast('Error: '+errTxt(e), true); return; }
+  const obj=list.filter(u=>u.rol!=='admin' && u.cambiarClave!==true);
+  if(!obj.length){ toast('Todos los usuarios ya tienen pendiente el cambio de clave.'); return; }
+  let ok=0; for(const u of obj){ try{ await FB.updateUser(u.id,{cambiarClave:true}); ok++; }catch(e){} }
+  toast(`${ok} usuarios deberán crear su clave personal en su próximo ingreso.`); loadUsers();
+});
 let userTouched=false;
 $('mcCorreo').addEventListener('input',()=>{ userTouched=true; });
 $('mcNombre').addEventListener('input',()=>{ if(!userTouched) $('mcCorreo').value=genUser($('mcNombre').value); });
