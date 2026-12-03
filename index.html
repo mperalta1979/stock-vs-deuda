@@ -118,7 +118,13 @@ body.r-prog .adminonly{display:none!important}
 .empty{padding:28px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:10px;margin-bottom:14px}
 .topupd{font-size:12.5px;color:var(--muted);margin:2px 0 0}
 
-td.okv{color:var(--ok);font-weight:700}.chip.s2{color:var(--muted)}
+td.okv{color:var(--ok);font-weight:700}
+.chip.hot{background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:700;box-shadow:0 1px 4px rgba(124,58,237,.35)}
+.aviso{position:fixed;inset:0;background:rgba(17,24,39,.55);z-index:55;display:flex;align-items:center;justify-content:center;padding:20px}
+.aviso .card{max-width:560px;padding:24px 26px;border-top:5px solid #7c3aed}
+.aviso h2{margin:0 0 12px;font-size:19px}
+.aviso p{margin:0 0 12px;line-height:1.5;font-size:14.5px}
+.aviso .btn{margin-top:6px}.chip.s2{color:var(--muted)}
 .updated{font-size:12.5px;color:var(--muted);margin:0 0 10px}
 .toprow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 </style>
@@ -177,14 +183,14 @@ td.okv{color:var(--ok);font-weight:700}.chip.s2{color:var(--muted)}
   <div class="tiles" style="margin-bottom:12px">
     <div class="card tile sv" data-sv=""><div class="lbl">Total códigos (con stock o con deuda)</div><div class="val" id="svK0">—</div><div class="note">100%</div></div>
     <div class="card tile sv" data-sv="cs_cd"><div class="lbl">Con stock y con deuda</div><div class="val" id="svK1" style="color:var(--accent)">—</div><div class="note"><b id="svP1">—</b> del total</div></div>
-    <div class="card tile sv ok" data-sv="cs_sd"><div class="lbl">Con stock y sin deuda</div><div class="val" id="svK2">—</div><div class="note"><b id="svP2">—</b> del total</div></div>
+    <div class="card tile sv" data-sv="cs_sd" style="border-color:#7c3aed"><div class="lbl" style="color:#7c3aed;font-weight:700">Con stock y sin deuda · disponible para vender</div><div class="val" id="svK2" style="color:#7c3aed">—</div><div class="note"><b id="svP2">—</b> del total</div></div>
     <div class="card tile sv bad" data-sv="cd_ss"><div class="lbl">Con deuda y sin stock</div><div class="val" id="svK3">—</div><div class="note"><b id="svP3">—</b> del total</div></div>
   </div>
   <div class="card" style="margin-bottom:14px">
     <div class="lbl" style="font-size:12px;color:var(--muted);margin-bottom:8px">Distribución de códigos</div>
     <div class="svbar" id="svBar" role="img" aria-label="Distribución de códigos por stock y deuda"></div>
     <div class="svleg" id="svLeg"></div>
-    <div class="note" style="margin-top:10px;font-size:12px;color:var(--muted)">De los códigos con stock y con deuda, en <b id="svK4">—</b> la deuda usa todo el stock (disponible 0).</div>
+    <div class="note" style="margin-top:10px;font-size:12px;color:var(--muted)">De los códigos con stock y con deuda, <b id="svK4" style="color:var(--ok)">—</b> cubren la deuda y <b id="svK5" style="color:var(--bad)">—</b> no la cubren. En total, <b id="svK6" style="color:var(--bad)">—</b> códigos no cubren su deuda (incluidos los que no tienen stock).</div>
   </div>
   <div class="filters">
     <label>Deuda
@@ -193,6 +199,8 @@ td.okv{color:var(--ok);font-weight:700}.chip.s2{color:var(--muted)}
         <option value="cs_cd">Con stock y con deuda</option>
         <option value="cs_sd">Con stock y sin deuda</option>
         <option value="cd_ss">Con deuda y sin stock</option>
+        <option value="cubre">Cubre deuda</option>
+        <option value="nocubre">No cubre deuda</option>
         <option value="disp">Con stock disponible</option>
       </select>
     </label>
@@ -331,6 +339,15 @@ td.okv{color:var(--ok);font-weight:700}.chip.s2{color:var(--muted)}
     <p>Los archivos cargados quedan guardados en este navegador hasta que cargues otros. Puedes cargar uno solo (por ejemplo, solo el stock nuevo) y se recalcula con el otro que ya estaba.</p>
   </details>
 </div>
+<div class="aviso" id="aviso" hidden role="dialog" aria-modal="true" aria-labelledby="avisoT">
+  <div class="card">
+    <h2 id="avisoT">Importante</h2>
+    <p>Este archivo muestra un listado de productos con <b>SALDO disponible para la venta</b>.</p>
+    <p>En casos de productos <b>“sobre vendidos”</b> no olviden consultar, ya que podría ser posible concretar la venta con entrega inmediata.</p>
+    <p>Favor considerar que el saldo de stocks disponibles cambia constantemente, por lo que en muchos casos el <b>stock físico DEBE ser confirmado</b> antes de cerrar la venta.</p>
+    <button class="btn" id="avisoOk" type="button">Entendido</button>
+  </div>
+</div>
 <div class="boot" id="boot">Cargando…</div>
 <div class="toast" id="toast"></div>
 <div class="login" id="login" hidden>
@@ -363,6 +380,7 @@ const $ = (id) => document.getElementById(id);
 let state = {estado:'deuda', grupo:'', q:'', sort:null, asc:false};
 let store = {stock:[], vista:[], stockInfo:null, vistaInfo:null};
 let rows = [];
+function showAviso(){ const a=$('aviso'); if(!a) return; a.hidden=false; setTimeout(()=>$('avisoOk').focus(),0); }
 
 function toast(t, err){ const el=$('toast'); el.textContent=t; el.className='toast show'+(err?' err':''); clearTimeout(toast._t); toast._t=setTimeout(()=>el.className='toast',4000); }
 
@@ -606,11 +624,11 @@ const SV_COLS = [['CODIGO','CODIGO','sk1'],['PRODUCTO','PRODUCTO','prod sk2'],['
   ['STOCK_B2','STOCK B2','n'],['STOCK_B7','STOCK B7','n'],['STOCK_TOTAL','STOCK TOTAL','n bl'],['SV_RETIRA','DEUDA RETIRA CLIENTE','n bl'],['SV_DESP','DEUDA POR DESPACHAR','n'],['DISPONIBLE','DISPONIBLE','n bl'],['SV_ESTADO','ESTADO','']];
 let svState={deuda:'',grupo:'',q:''};
 const SV_CAT={cs_cd:'Con stock y con deuda', cs_sd:'Con stock y sin deuda', cd_ss:'Con deuda y sin stock'};
-const SV_COLOR={cs_cd:'#1f5fbf', cs_sd:'#14804a', cd_ss:'#c4321f'};
+const SV_COLOR={cs_cd:'#1f5fbf', cs_sd:'#7c3aed', cd_ss:'#c4321f'};
 function svRows(){ return rows.filter(r=>r.STOCK_TOTAL>0||r.DEUDA>0).map(r=>{ const c = r.STOCK_TOTAL>0 ? (r.DEUDA>0?'cs_cd':'cs_sd') : 'cd_ss';
-  return Object.assign(r,{SV_RETIRA:r.RET_RETIRA+r.RETIRA_CLIENTE, SV_DESP:r.RET_DESPACHAR+r.POR_DESPACHAR, DISPONIBLE:Math.max(0,r.STOCK_TOTAL-r.DEUDA), SV_CAT:c, SV_ESTADO:SV_CAT[c]}); }); }
+  return Object.assign(r,{SV_RETIRA:r.RET_RETIRA+r.RETIRA_CLIENTE, SV_DESP:r.RET_DESPACHAR+r.POR_DESPACHAR, DISPONIBLE:Math.max(0,r.STOCK_TOTAL-r.DEUDA), SV_CAT:c, SV_CUBRE: r.DEUDA>0 ? r.STOCK_TOTAL>=r.DEUDA : null, SV_ESTADO: r.DEUDA===0 ? 'Con stock y sin deuda' : (r.STOCK_TOTAL>=r.DEUDA ? 'Cubre deuda' : (r.STOCK_TOTAL>0 ? 'No cubre deuda' : 'No cubre deuda · sin stock'))}); }); }
 function svData(){ const q=svState.q.trim().toLowerCase();
-  return svRows().filter(r=>(!svState.deuda || (svState.deuda==='disp' ? r.DISPONIBLE>0 : r.SV_CAT===svState.deuda)) && (!svState.grupo||r.GRUPO===svState.grupo)
+  return svRows().filter(r=>(!svState.deuda || (svState.deuda==='disp' ? r.DISPONIBLE>0 : svState.deuda==='cubre' ? r.SV_CUBRE===true : svState.deuda==='nocubre' ? r.SV_CUBRE===false : r.SV_CAT===svState.deuda)) && (!svState.grupo||r.GRUPO===svState.grupo)
     && (!q||r.CODIGO.toLowerCase().includes(q)||r.PRODUCTO.toLowerCase().includes(q)))
     .sort((a,b)=>a.GRUPO.localeCompare(b.GRUPO)||a.CODIGO.localeCompare(b.CODIGO)); }
 function renderSV(){
@@ -621,7 +639,7 @@ function renderSV(){
   $('svK1').textContent=fmt.format(n.cs_cd); $('svP1').textContent=pct(n.cs_cd);
   $('svK2').textContent=fmt.format(n.cs_sd); $('svP2').textContent=pct(n.cs_sd);
   $('svK3').textContent=fmt.format(n.cd_ss); $('svP3').textContent=pct(n.cd_ss);
-  $('svK4').textContent=fmt.format(all.filter(r=>r.SV_CAT==='cs_cd'&&r.DISPONIBLE===0).length);
+  $('svK4').textContent=fmt.format(all.filter(r=>r.SV_CAT==='cs_cd'&&r.SV_CUBRE).length); $('svK5').textContent=fmt.format(all.filter(r=>r.SV_CAT==='cs_cd'&&!r.SV_CUBRE).length); $('svK6').textContent=fmt.format(all.filter(r=>r.SV_CUBRE===false).length);
   const bar=$('svBar'), leg=$('svLeg'); bar.replaceChildren(); leg.replaceChildren();
   for(const k of ['cs_cd','cs_sd','cd_ss']){
     const seg=document.createElement('div'); seg.style.width=(tot? n[k]/tot*100:0)+'%'; seg.style.background=SV_COLOR[k];
@@ -635,7 +653,7 @@ function renderSV(){
   const d=svData();
   $('svCount').textContent=`Mostrando ${fmt.format(d.length)} códigos`;
   bodySimple('svBody', SV_COLS, d, (td,k,r)=>{
-    if(k==='SV_ESTADO'){ const ch=document.createElement('span'); ch.className='chip '+(r.SV_CAT==='cs_cd'?'s1':r.SV_CAT==='cs_sd'?'l1':'s3'); ch.textContent=r.SV_ESTADO; td.appendChild(ch); return true; }
+    if(k==='SV_ESTADO'){ const ch=document.createElement('span'); ch.className='chip '+(r.SV_CUBRE===null?'hot':r.SV_CUBRE?'l1':'s3'); ch.textContent=r.SV_ESTADO; td.appendChild(ch); return true; }
     if(k==='DISPONIBLE'){ td.textContent=fmt.format(r.DISPONIBLE); td.classList.add(r.DISPONIBLE>0?'okv':'falt'); return true; }
     return false; });
   const gs=[...new Set(all.map(r=>r.GRUPO))].sort(), g=$('svGrupo'); g.replaceChildren(new Option('Todos los grupos',''),...gs.map(x=>new Option(x,x))); if(!gs.includes(svState.grupo)) svState.grupo=''; g.value=svState.grupo;
@@ -802,6 +820,7 @@ function applyRole(p){
   $('uName').textContent=p.nombre||p.email; $('uRole').textContent=ROL_TXT[ROLE]||ROLE;
   $('login').hidden=true;
   showSec(ROLE==='vendedor' ? 'secSV' : 'secCob');
+  showAviso();
   if(ROLE==='admin') loadUsers();
 }
 function updInfo(){
@@ -863,6 +882,7 @@ $('loginForm').addEventListener('submit', async e=>{
   }
 });
 for(const b of document.querySelectorAll('.eye[data-eye]')) b.addEventListener('click',()=>{ const i=$(b.dataset.eye), show=i.type==='password'; i.type=show?'text':'password'; b.textContent=show?'🙈':'👁'; b.title=b.ariaLabel=show?'Ocultar clave':'Mostrar clave'; i.focus(); });
+$('avisoOk').addEventListener('click',()=>{ $('aviso').hidden=true; });
 $('btnLogout').addEventListener('click', async ()=>{ closePop(); await FB.logout(); });
 
 // ---------- Maestro de usuarios (solo Administrador) ----------

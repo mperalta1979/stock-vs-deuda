@@ -1,5 +1,5 @@
 // Service worker: guarda la "cáscara" de la app. Los datos y el login siempre van a Firebase (no se cachean).
-const CACHE = 'stock-vs-deuda-v2';
+const CACHE = 'stock-vs-deuda-v4';
 const SHELL = ['./', './index.html', './xlsx.mini.min.js', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
