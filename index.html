@@ -117,6 +117,10 @@ body.r-prog .adminonly{display:none!important}
 .btn.sm{padding:5px 10px;font-size:12px}
 .empty{padding:28px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:10px;margin-bottom:14px}
 .topupd{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+.grlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 16px}
+.grlist label{flex-direction:row!important;align-items:center;gap:8px;margin:0!important;color:var(--fg)!important;font-size:13px!important;padding:4px 0;cursor:pointer}
+.grlist label small{color:var(--muted)}
+.grlist input{width:auto!important}
 .sx-date{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--fg)}
 
 td.okv{color:var(--ok);font-weight:700}
@@ -254,6 +258,17 @@ td.okv{color:var(--ok);font-weight:700}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit">Guardar</button><button class="btn sec" type="button" id="ntTest">Enviar prueba</button></div>
       <p class="hint">Llega un aviso cada vez que alguien aprieta <b>Entendido</b>. Usa un tema difícil de adivinar: cualquiera que conozca el nombre del tema puede leer sus avisos. Deja el tema vacío para desactivar.</p>
     </form>
+    <div class="card mform" style="grid-column:1/-1">
+      <h3>👁 Grupos visibles para vendedores</h3>
+      <p class="hint" style="margin:0 0 10px">Marca los grupos de productos que el rol <b>Vendedor</b> puede ver en Stock vs Deuda. Administrador y Programador siempre ven todo. Los grupos nuevos que aparezcan en futuras cargas quedan visibles hasta que los desmarques.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <button class="btn sec sm" type="button" id="grAll">Marcar todos</button>
+        <button class="btn sec sm" type="button" id="grNone">Desmarcar todos</button>
+        <span class="hint" id="grCount" style="margin:0;align-self:center"></span>
+      </div>
+      <div id="grList" class="grlist"></div>
+      <button class="btn" type="button" id="grSave" style="margin-top:12px">Guardar y publicar para vendedores</button>
+    </div>
   </div>
   <div class="filters"><b style="font-size:14px">Usuarios</b><button class="btn sec sm" id="mRefresh" style="margin-left:auto">↻ Actualizar lista</button></div>
   <div class="tablewrap"><table class="utable"><thead><tr><th>NOMBRE</th><th>USUARIO</th><th>ROL</th><th>ESTADO</th><th>CLAVE</th><th>ACCIONES</th></tr></thead><tbody id="mUsers"></tbody></table></div>
@@ -749,6 +764,7 @@ function renderExtra(){
 function showSec(id){
   if((id==='secMaestro'||id==='secLog') && ROLE!=='admin') id='secSV';
   if(id==='secLog' && ROLE==='admin') setTimeout(loadLog,0);
+  if(id==='secMaestro' && ROLE==='admin') setTimeout(()=>{ if(typeof fillGrupos==='function') fillGrupos(); },0);
   if((id==='secCob'||id==='secSD'||id==='secNV') && ROLE==='vendedor') id='secSV';
   curSec=id; for(const sct of document.querySelectorAll(".pane")) sct.hidden = sct.id!==id;
   for(const b of document.querySelectorAll('.tab')) b.classList.toggle('on', b.dataset.sec===id);
@@ -862,7 +878,7 @@ function applyRole(p){
   showSec(ROLE==='vendedor' ? 'secSV' : 'secCob');
   if(p.cambiarClave===true){ $('cambioClave').hidden=false; $('ccErr').textContent=''; setTimeout(()=>$('ccActual').focus(),0); } else showAviso();
   window.ingresoId=null; window.ingresoAt=new Date();
-  FB.getAjustes().then(a=>{ window.AJ=a||{}; if(ROLE==='admin') fillNtfy(); }).catch(()=>{ window.AJ={}; });
+  FB.getAjustes().then(a=>{ window.AJ=a||{}; if(ROLE==='admin'){ fillNtfy(); fillGrupos(); } }).catch(()=>{ window.AJ={}; });
   FB.logIngreso({nombre:p.nombre||'', email:p.email||'', rol:ROLE, dispositivo: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'Celular/Tablet':'PC'}).then(id=>{ window.ingresoId=id; if(window.pendingOk){ window.pendingOk=false; FB.logEntendido(id).catch(()=>{}); } }).catch(e=>console.warn('registro ingreso', e));
   if(ROLE==='admin') loadUsers();
 }
@@ -891,6 +907,7 @@ async function onAuthChange(user){
       try{
         const data = await FB.loadData(ROLE==='vendedor' ? 'vend' : 'full', meta);
         store = data; compute(); render(); updInfo();
+        if(ROLE==='admin' && typeof fillGrupos==='function') fillGrupos();
         if(ROLE!=='admin' && curVersion && !document.hidden) {}
       }catch(e){ console.error(e); toast('No se pudieron leer los datos: '+(e.code||e.message), true); }
       setBoot(null);
@@ -900,9 +917,11 @@ async function onAuthChange(user){
 function vendorStore(st){
   const agg=new Map();
   for(const v of st.vista){ const [cod,saldo,tipo,ret]=v; const k=cod+'|'+tipo+'|'+ret; agg.set(k,(agg.get(k)||0)+saldo); }
-  const codes=new Set([...agg.keys()].map(k=>k.split('|')[0]));
-  const vista=[...agg].map(([k,saldo])=>{ const [cod,tipo,ret]=k.split('|'); return [cod,saldo,tipo,+ret,'','','','',0,0,'','A']; });
-  const stock=st.stock.filter(r=>r[4]!==0||r[5]!==0||codes.has(r[0]));
+  const ocultos=new Set(((window.AJ||{}).gruposOcultos)||[]);
+  const visibles=new Set(st.stock.filter(r=>!ocultos.has(r[3])).map(r=>r[0]));
+  const codes=new Set([...agg.keys()].map(k=>k.split('|')[0]).filter(c=>visibles.has(c)));
+  const vista=[...agg].filter(([k])=>visibles.has(k.split('|')[0])).map(([k,saldo])=>{ const [cod,tipo,ret]=k.split('|'); return [cod,saldo,tipo,+ret,'','','','',0,0,'','A']; });
+  const stock=st.stock.filter(r=>visibles.has(r[0]) && (r[4]!==0||r[5]!==0||codes.has(r[0])));
   return {stock, vista, stockInfo:st.stockInfo, vistaInfo:st.vistaInfo};
 }
 async function publishData(){
@@ -911,7 +930,7 @@ async function publishData(){
   try{
     const v = await FB.saveData(store, vendorStore(store), PROFILE.nombre||PROFILE.email);
     curVersion = v; updInfo();
-    toast('Datos guardados. Todos los usuarios ya ven la información actualizada.');
+    { const n=(((window.AJ||{}).gruposOcultos)||[]).length; toast('Datos publicados. Todos los usuarios ya ven la información actualizada'+(n?` (vendedores sin ${n} grupo${n>1?'s':''} oculto${n>1?'s':''}).`:'.')); }
   }catch(e){ console.error(e); toast('No se pudo guardar en la nube: '+(e.code||e.message), true); }
   setBoot(null);
 }
@@ -938,6 +957,24 @@ function notifyNtfy(){
   const h=(d)=>d.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   sendNtfy(aj, `Stock vs Deuda: ${PROFILE.nombre||PROFILE.email}`, `${PROFILE.nombre||''} (${ROL_TXT[ROLE]}) · usuario ${toUser(PROFILE.email)}\nIngresó: ${ing.toLocaleDateString('es-CL')} ${h(ing)}\nApretó Entendido: ${h(ok)}`, ['white_check_mark']).catch(e=>console.warn('ntfy', e));
 }
+function fillGrupos(){
+  const box=$('grList'); if(!box) return; box.replaceChildren();
+  const oc=new Set(((window.AJ||{}).gruposOcultos)||[]);
+  const cnt=new Map(); for(const r of store.stock){ cnt.set(r[3],(cnt.get(r[3])||0)+1); }
+  const gs=[...new Set([...cnt.keys(), ...oc])].filter(Boolean).sort();
+  if(!gs.length){ box.textContent='Carga primero el Excel de stock para ver los grupos.'; $('grCount').textContent=''; return; }
+  for(const g of gs){ const l=document.createElement('label'); const c=document.createElement('input'); c.type='checkbox'; c.value=g; c.checked=!oc.has(g); c.onchange=grCount;
+    const sm=document.createElement('small'); sm.textContent=` (${fmt.format(cnt.get(g)||0)} códigos)`; l.append(c, g, sm); box.appendChild(l); }
+  grCount();
+}
+function grCount(){ const cs=[...document.querySelectorAll('#grList input')]; $('grCount').textContent=`${cs.filter(c=>c.checked).length} de ${cs.length} grupos visibles para vendedores`; }
+$('grAll').addEventListener('click',()=>{ document.querySelectorAll('#grList input').forEach(c=>c.checked=true); grCount(); });
+$('grNone').addEventListener('click',()=>{ document.querySelectorAll('#grList input').forEach(c=>c.checked=false); grCount(); });
+$('grSave').addEventListener('click', async ()=>{
+  const ocultos=[...document.querySelectorAll('#grList input')].filter(c=>!c.checked).map(c=>c.value);
+  try{ await FB.setAjustes({gruposOcultos:ocultos}); window.AJ=Object.assign(window.AJ||{},{gruposOcultos:ocultos}); }catch(e){ toast('No se pudo guardar: '+(e.code||e.message), true); return; }
+  if(store.stock.length) await publishData(); else toast('Grupos guardados.');
+});
 function fillNtfy(){ const a=window.AJ||{}; $('ntServer').value=a.ntfyServer||'https://ntfy.sh'; $('ntTopic').value=a.ntfyTopic||''; $('ntAdmin').checked=!!a.ntfyAdmin; }
 $('mNtfy').addEventListener('submit', async e=>{
   e.preventDefault();
