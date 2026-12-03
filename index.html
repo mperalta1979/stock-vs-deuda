@@ -119,6 +119,8 @@ body.r-prog .adminonly{display:none!important}
 .topupd{font-size:12.5px;color:var(--muted);margin:2px 0 0}
 
 td.okv{color:var(--ok);font-weight:700}
+.chip.vio{color:#7c3aed;font-weight:700}
+.chip.cons{background:#b25e09;border-color:#b25e09;color:#fff;font-weight:700}
 .chip.hot{background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:700;box-shadow:0 1px 4px rgba(124,58,237,.35)}
 .aviso{position:fixed;inset:0;background:rgba(17,24,39,.55);z-index:55;display:flex;align-items:center;justify-content:center;padding:20px}
 .aviso .card{max-width:560px;padding:24px 26px;border-top:5px solid #7c3aed}
@@ -201,7 +203,8 @@ td.okv{color:var(--ok);font-weight:700}
         <option value="cd_ss">Con deuda y sin stock</option>
         <option value="cubre">Cubre deuda</option>
         <option value="nocubre">No cubre deuda</option>
-        <option value="disp">Con stock disponible</option>
+        <option value="disp">Disponible para la venta</option>
+        <option value="consultar">Consultar</option>
       </select>
     </label>
     <label>Grupo <select id="svGrupo"></select></label>
@@ -210,7 +213,7 @@ td.okv{color:var(--ok);font-weight:700}
   </div>
   <p class="count" id="svCount">—</p>
   <div class="tablewrap" id="svWrap"><table><thead><tr id="svHdr"></tr></thead><tbody id="svBody"></tbody></table></div>
-  <p class="updated" style="margin-top:8px">Porcentajes sobre el total de códigos activos que tienen stock o deuda. Stock total = bodega 2 + bodega 7 (negativos = 0). Deuda retira cliente y deuda por despachar = saldo de NV aprobadas o pendientes de cada tipo, incluidas las retenidas. Disponible = stock total − (retira cliente + por despachar) (si la deuda supera el stock, el disponible es 0).</p>
+  <p class="updated" style="margin-top:8px">Porcentajes sobre el total de códigos activos que tienen stock o deuda. Stock total = bodega 2 + bodega 7 (negativos = 0). Deuda retira cliente y deuda por despachar = saldo de NV aprobadas o pendientes de cada tipo, incluidas las retenidas. Disponible = stock total − (retira cliente + por despachar). Venta: DISPONIBLE PARA LA VENTA cuando el stock cubre toda la deuda y queda saldo; CONSULTAR en los demás casos (si la deuda supera el stock, el disponible es 0).</p>
   </section>
 
   <section class="pane adminonly" id="secMaestro" hidden>
@@ -621,14 +624,14 @@ function renderTable(){
 }
 // ---------- Stock vs Deuda (rol vendedor) ----------
 const SV_COLS = [['CODIGO','CODIGO','sk1'],['PRODUCTO','PRODUCTO','prod sk2'],['UM','UM',''],['GRUPO','GRUPO',''],
-  ['STOCK_B2','STOCK B2','n'],['STOCK_B7','STOCK B7','n'],['STOCK_TOTAL','STOCK TOTAL','n bl'],['SV_RETIRA','DEUDA RETIRA CLIENTE','n bl'],['SV_DESP','DEUDA POR DESPACHAR','n'],['DISPONIBLE','DISPONIBLE','n bl'],['SV_ESTADO','ESTADO','']];
+  ['STOCK_B2','STOCK B2','n'],['STOCK_B7','STOCK B7','n'],['STOCK_TOTAL','STOCK TOTAL','n bl'],['SV_RETIRA','DEUDA RETIRA CLIENTE','n bl'],['SV_DESP','DEUDA POR DESPACHAR','n'],['DISPONIBLE','DISPONIBLE','n bl'],['SV_VENTA','VENTA',''],['SV_ESTADO','ESTADO','']];
 let svState={deuda:'',grupo:'',q:''};
 const SV_CAT={cs_cd:'Con stock y con deuda', cs_sd:'Con stock y sin deuda', cd_ss:'Con deuda y sin stock'};
 const SV_COLOR={cs_cd:'#1f5fbf', cs_sd:'#7c3aed', cd_ss:'#c4321f'};
 function svRows(){ return rows.filter(r=>r.STOCK_TOTAL>0||r.DEUDA>0).map(r=>{ const c = r.STOCK_TOTAL>0 ? (r.DEUDA>0?'cs_cd':'cs_sd') : 'cd_ss';
-  return Object.assign(r,{SV_RETIRA:r.RET_RETIRA+r.RETIRA_CLIENTE, SV_DESP:r.RET_DESPACHAR+r.POR_DESPACHAR, DISPONIBLE:Math.max(0,r.STOCK_TOTAL-r.DEUDA), SV_CAT:c, SV_CUBRE: r.DEUDA>0 ? r.STOCK_TOTAL>=r.DEUDA : null, SV_ESTADO: r.DEUDA===0 ? 'Con stock y sin deuda' : (r.STOCK_TOTAL>=r.DEUDA ? 'Cubre deuda' : (r.STOCK_TOTAL>0 ? 'No cubre deuda' : 'No cubre deuda · sin stock'))}); }); }
+  return Object.assign(r,{SV_RETIRA:r.RET_RETIRA+r.RETIRA_CLIENTE, SV_DESP:r.RET_DESPACHAR+r.POR_DESPACHAR, DISPONIBLE:Math.max(0,r.STOCK_TOTAL-r.DEUDA), SV_VENTA: (r.STOCK_TOTAL>=r.DEUDA && r.STOCK_TOTAL-r.DEUDA>0) ? 'DISPONIBLE PARA LA VENTA' : 'CONSULTAR', SV_CAT:c, SV_CUBRE: r.DEUDA>0 ? r.STOCK_TOTAL>=r.DEUDA : null, SV_ESTADO: r.DEUDA===0 ? 'Con stock y sin deuda' : (r.STOCK_TOTAL>=r.DEUDA ? 'Cubre deuda' : (r.STOCK_TOTAL>0 ? 'No cubre deuda' : 'No cubre deuda · sin stock'))}); }); }
 function svData(){ const q=svState.q.trim().toLowerCase();
-  return svRows().filter(r=>(!svState.deuda || (svState.deuda==='disp' ? r.DISPONIBLE>0 : svState.deuda==='cubre' ? r.SV_CUBRE===true : svState.deuda==='nocubre' ? r.SV_CUBRE===false : r.SV_CAT===svState.deuda)) && (!svState.grupo||r.GRUPO===svState.grupo)
+  return svRows().filter(r=>(!svState.deuda || (svState.deuda==='disp' ? r.SV_VENTA==='DISPONIBLE PARA LA VENTA' : svState.deuda==='consultar' ? r.SV_VENTA==='CONSULTAR' : svState.deuda==='cubre' ? r.SV_CUBRE===true : svState.deuda==='nocubre' ? r.SV_CUBRE===false : r.SV_CAT===svState.deuda)) && (!svState.grupo||r.GRUPO===svState.grupo)
     && (!q||r.CODIGO.toLowerCase().includes(q)||r.PRODUCTO.toLowerCase().includes(q)))
     .sort((a,b)=>a.GRUPO.localeCompare(b.GRUPO)||a.CODIGO.localeCompare(b.CODIGO)); }
 function renderSV(){
@@ -653,7 +656,8 @@ function renderSV(){
   const d=svData();
   $('svCount').textContent=`Mostrando ${fmt.format(d.length)} códigos`;
   bodySimple('svBody', SV_COLS, d, (td,k,r)=>{
-    if(k==='SV_ESTADO'){ const ch=document.createElement('span'); ch.className='chip '+(r.SV_CUBRE===null?'hot':r.SV_CUBRE?'l1':'s3'); ch.textContent=r.SV_ESTADO; td.appendChild(ch); return true; }
+    if(k==='SV_VENTA'){ const ch=document.createElement('span'); ch.className='chip '+(r.SV_VENTA==='CONSULTAR'?'cons':'hot'); ch.textContent=r.SV_VENTA; td.appendChild(ch); return true; }
+    if(k==='SV_ESTADO'){ const ch=document.createElement('span'); ch.className='chip '+(r.SV_CUBRE===null?'vio':r.SV_CUBRE?'l1':'s3'); ch.textContent=r.SV_ESTADO; td.appendChild(ch); return true; }
     if(k==='DISPONIBLE'){ td.textContent=fmt.format(r.DISPONIBLE); td.classList.add(r.DISPONIBLE>0?'okv':'falt'); return true; }
     return false; });
   const gs=[...new Set(all.map(r=>r.GRUPO))].sort(), g=$('svGrupo'); g.replaceChildren(new Option('Todos los grupos',''),...gs.map(x=>new Option(x,x))); if(!gs.includes(svState.grupo)) svState.grupo=''; g.value=svState.grupo;
