@@ -223,14 +223,14 @@ td.okv{color:var(--ok);font-weight:700}
     <form class="card mform" id="mCreate" autocomplete="off">
       <h3>Crear usuario</h3>
       <label>Nombre <input id="mcNombre" required></label>
-      <label>Correo <input id="mcCorreo" type="email" required></label>
+      <label>Usuario (inicial del nombre + apellido, ej: mperalta) <input id="mcCorreo" required autocapitalize="none" autocomplete="off" pattern="[a-z0-9._-]{3,40}"></label>
       <label>Clave (mínimo 6 caracteres) <span class="pw"><input id="mcClave" type="password" minlength="6" required autocomplete="new-password"><button type="button" class="eye" data-eye="mcClave" aria-label="Mostrar clave">👁</button></span></label>
       <label>Rol <select id="mcRol"><option value="vendedor">Vendedor</option><option value="programador">Programador</option><option value="admin">Administrador</option></select></label>
       <button class="btn" type="submit">Crear usuario</button>
     </form>
     <div class="card mform">
       <h3>Carga masiva desde Excel</h3>
-      <p class="hint" style="margin:0 0 10px">Columnas: <b>Nombre, Correo, Clave, Rol</b> (Rol: Administrador, Programador o Vendedor). Si el correo ya existe, se actualizan su nombre y rol.</p>
+      <p class="hint" style="margin:0 0 10px">Columnas: <b>Nombre, Usuario, Clave, Rol</b> (Rol: Administrador, Programador o Vendedor). Si dejas Usuario vacío se arma con la inicial del nombre + el apellido. Si el usuario ya existe y la clave coincide, se actualizan su nombre y rol.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn sec" type="button" id="mPlantilla">⬇ Descargar plantilla</button>
         <label class="btn" for="mExcel" style="margin:0;flex-direction:row;color:#fff;font-size:inherit">📎 Adjuntar Excel de usuarios</label>
@@ -240,7 +240,7 @@ td.okv{color:var(--ok);font-weight:700}
     </div>
     <form class="card mform" id="mPass" autocomplete="off">
       <h3>Cambiar clave de un usuario</h3>
-      <label>Correo <input id="mpCorreo" type="email" required></label>
+      <label>Usuario <input id="mpCorreo" required autocapitalize="none" autocomplete="off"></label>
       <label>Clave actual <span class="pw"><input id="mpActual" type="password" required autocomplete="off"><button type="button" class="eye" data-eye="mpActual" aria-label="Mostrar clave">👁</button></span></label>
       <label>Clave nueva (mínimo 6) <span class="pw"><input id="mpNueva" type="password" minlength="6" required autocomplete="new-password"><button type="button" class="eye" data-eye="mpNueva" aria-label="Mostrar clave">👁</button></span></label>
       <button class="btn" type="submit">Cambiar clave</button>
@@ -256,7 +256,7 @@ td.okv{color:var(--ok);font-weight:700}
     </form>
   </div>
   <div class="filters"><b style="font-size:14px">Usuarios</b><button class="btn sec sm" id="mRefresh" style="margin-left:auto">↻ Actualizar lista</button></div>
-  <div class="tablewrap"><table class="utable"><thead><tr><th>NOMBRE</th><th>CORREO</th><th>ROL</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody id="mUsers"></tbody></table></div>
+  <div class="tablewrap"><table class="utable"><thead><tr><th>NOMBRE</th><th>USUARIO</th><th>ROL</th><th>ESTADO</th><th>CLAVE</th><th>ACCIONES</th></tr></thead><tbody id="mUsers"></tbody></table></div>
   </section>
 
   <section class="pane adminonly" id="secLog" hidden>
@@ -270,7 +270,7 @@ td.okv{color:var(--ok);font-weight:700}
     <button class="btn" id="btnExportLog" type="button" style="margin-left:auto">⬇ Exportar a Excel</button>
   </div>
   <p class="count" id="lgCount">—</p>
-  <div class="tablewrap"><table><thead><tr><th>FECHA</th><th>HORA INGRESO</th><th>NOMBRE</th><th>CORREO</th><th>ROL</th><th>DISPOSITIVO</th><th>ENTENDIDO (HORA)</th><th>DEMORA</th></tr></thead><tbody id="lgBody"></tbody></table></div>
+  <div class="tablewrap"><table><thead><tr><th>FECHA</th><th>HORA INGRESO</th><th>NOMBRE</th><th>USUARIO</th><th>ROL</th><th>DISPOSITIVO</th><th>ENTENDIDO (HORA)</th><th>DEMORA</th></tr></thead><tbody id="lgBody"></tbody></table></div>
   </section>
 
   <section class="pane" id="secCob">
@@ -376,12 +376,23 @@ td.okv{color:var(--ok);font-weight:700}
   </div>
 </div>
 <div class="boot" id="boot">Cargando…</div>
+<div class="aviso" id="cambioClave" hidden role="dialog" aria-modal="true" aria-labelledby="ccT">
+  <form class="card login" id="ccForm" autocomplete="off" style="position:static;background:none;padding:24px 26px;display:block">
+    <h2 id="ccT">Crea tu nueva clave</h2>
+    <p>Es tu primer ingreso. Por seguridad, cambia la clave que te entregaron por una clave personal (mínimo 6 caracteres).</p>
+    <label>Clave actual <span class="pw"><input id="ccActual" type="password" required autocomplete="current-password"><button type="button" class="eye" data-eye="ccActual" aria-label="Mostrar clave">👁</button></span></label>
+    <label>Clave nueva <span class="pw"><input id="ccNueva" type="password" minlength="6" required autocomplete="new-password"><button type="button" class="eye" data-eye="ccNueva" aria-label="Mostrar clave">👁</button></span></label>
+    <label>Repite la clave nueva <span class="pw"><input id="ccRep" type="password" minlength="6" required autocomplete="new-password"><button type="button" class="eye" data-eye="ccRep" aria-label="Mostrar clave">👁</button></span></label>
+    <p class="err" id="ccErr"></p>
+    <button class="btn" type="submit" id="ccBtn">Guardar nueva clave</button>
+  </form>
+</div>
 <div class="toast" id="toast"></div>
 <div class="login" id="login" hidden>
   <form class="card" id="loginForm" autocomplete="on">
     <h2>Stock vs Deuda NV</h2>
-    <p>Petroflex S.A. · Ingresa con tu correo y clave</p>
-    <label>Correo <input id="lgUser" type="email" autocomplete="username" required></label>
+    <p>Petroflex S.A. · Ingresa con tu usuario y clave</p>
+    <label>Usuario <input id="lgUser" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="ej: mperalta"></label>
     <label>Clave <span class="pw"><input id="lgPass" type="password" autocomplete="current-password" required><button type="button" class="eye" id="lgEye" data-eye="lgPass" aria-label="Mostrar clave" title="Mostrar clave">👁</button></span></label>
     <p class="err" id="lgErr"></p>
     <button class="btn" type="submit" id="lgBtn">Ingresar</button>
@@ -849,7 +860,7 @@ function applyRole(p){
   $('uName').textContent=p.nombre||p.email; $('uRole').textContent=ROL_TXT[ROLE]||ROLE;
   $('login').hidden=true;
   showSec(ROLE==='vendedor' ? 'secSV' : 'secCob');
-  showAviso();
+  if(p.cambiarClave===true){ $('cambioClave').hidden=false; $('ccErr').textContent=''; setTimeout(()=>$('ccActual').focus(),0); } else showAviso();
   window.ingresoId=null; window.ingresoAt=new Date();
   FB.getAjustes().then(a=>{ window.AJ=a||{}; if(ROLE==='admin') fillNtfy(); }).catch(()=>{ window.AJ={}; });
   FB.logIngreso({nombre:p.nombre||'', email:p.email||'', rol:ROLE, dispositivo: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'Celular/Tablet':'PC'}).then(id=>{ window.ingresoId=id; if(window.pendingOk){ window.pendingOk=false; FB.logEntendido(id).catch(()=>{}); } }).catch(e=>console.warn('registro ingreso', e));
@@ -906,10 +917,10 @@ async function publishData(){
 }
 $('loginForm').addEventListener('submit', async e=>{
   e.preventDefault(); $('lgErr').textContent=''; $('lgBtn').disabled=true;
-  try{ await FB.login($('lgUser').value.trim(), $('lgPass').value); $('lgPass').value=''; }
+  try{ await FB.login(toEmail($('lgUser').value), $('lgPass').value); $('lgPass').value=''; }
   catch(err){
     const c=err.code||'';
-    $('lgErr').textContent = /invalid-credential|wrong-password|user-not-found|invalid-email/.test(c) ? 'Correo o clave incorrectos.' : c==='auth/too-many-requests' ? 'Demasiados intentos. Espera unos minutos.' : c==='auth/network-request-failed' ? 'Sin conexión a internet.' : 'No se pudo ingresar ('+c+').';
+    $('lgErr').textContent = /invalid-credential|wrong-password|user-not-found|invalid-email/.test(c) ? 'Usuario o clave incorrectos.' : c==='auth/too-many-requests' ? 'Demasiados intentos. Espera unos minutos.' : c==='auth/network-request-failed' ? 'Sin conexión a internet.' : 'No se pudo ingresar ('+c+').';
     $('lgBtn').disabled=false;
   }
 });
@@ -925,7 +936,7 @@ function notifyNtfy(){
   if(ROLE==='admin' && !aj.ntfyAdmin) return;
   const ing=window.ingresoAt||new Date(), ok=new Date();
   const h=(d)=>d.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  sendNtfy(aj, `Stock vs Deuda: ${PROFILE.nombre||PROFILE.email}`, `${PROFILE.nombre||''} (${ROL_TXT[ROLE]}) · ${PROFILE.email}\nIngresó: ${ing.toLocaleDateString('es-CL')} ${h(ing)}\nApretó Entendido: ${h(ok)}`, ['white_check_mark']).catch(e=>console.warn('ntfy', e));
+  sendNtfy(aj, `Stock vs Deuda: ${PROFILE.nombre||PROFILE.email}`, `${PROFILE.nombre||''} (${ROL_TXT[ROLE]}) · usuario ${toUser(PROFILE.email)}\nIngresó: ${ing.toLocaleDateString('es-CL')} ${h(ing)}\nApretó Entendido: ${h(ok)}`, ['white_check_mark']).catch(e=>console.warn('ntfy', e));
 }
 function fillNtfy(){ const a=window.AJ||{}; $('ntServer').value=a.ntfyServer||'https://ntfy.sh'; $('ntTopic').value=a.ntfyTopic||''; $('ntAdmin').checked=!!a.ntfyAdmin; }
 $('mNtfy').addEventListener('submit', async e=>{
@@ -939,51 +950,75 @@ $('ntTest').addEventListener('click', async ()=>{
   if(!a.ntfyTopic){ toast('Escribe el tema primero.', true); return; }
   try{ await sendNtfy(a, 'Stock vs Deuda: prueba', 'Si ves este mensaje, las notificaciones funcionan.', ['bell']); toast('Prueba enviada. Revisa la app Ntfy.'); }catch(err){ toast('No se pudo enviar: '+err.message, true); }
 });
+$('ccForm').addEventListener('submit', async e=>{
+  e.preventDefault(); const a=$('ccActual').value, n=$('ccNueva').value, r=$('ccRep').value;
+  if(n.length<6){ $('ccErr').textContent='La clave nueva debe tener al menos 6 caracteres.'; return; }
+  if(n!==r){ $('ccErr').textContent='Las dos claves nuevas no coinciden.'; return; }
+  if(n===a){ $('ccErr').textContent='La clave nueva debe ser distinta a la actual.'; return; }
+  $('ccBtn').disabled=true;
+  try{ await FB.changeOwnPassword(a, n); e.target.reset(); $('cambioClave').hidden=true; PROFILE.cambiarClave=false; toast('Clave cambiada. Desde ahora entra con tu nueva clave.'); showAviso(); }
+  catch(err){ const c=err.code||''; $('ccErr').textContent = /invalid-credential|wrong-password/.test(c) ? 'La clave actual no es correcta.' : c==='auth/too-many-requests' ? 'Demasiados intentos. Espera unos minutos.' : c==='auth/weak-password' ? 'La clave es muy débil.' : 'No se pudo cambiar ('+(c||err.message)+').'; }
+  $('ccBtn').disabled=false;
+});
 $('btnLogout').addEventListener('click', async ()=>{ closePop(); await FB.logout(); });
 
 // ---------- Maestro de usuarios (solo Administrador) ----------
+const DOM = '@stockvsdeuda.app';
+const toEmail = (u)=>{ u=String(u||'').trim().toLowerCase(); return u.includes('@') ? u : u+DOM; };
+const toUser = (e)=>{ e=String(e||''); return e.endsWith(DOM) ? e.slice(0,-DOM.length) : e; };
+const genUser = (nombre)=>{ const w=String(nombre||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z\s]/g,' ').trim().split(/\s+/).filter(Boolean); return w.length>=2 ? w[0][0]+w[1] : (w[0]||''); };
 const ROL_IN = (r)=>{ const n=norm(r); return n.startsWith('admin') ? 'admin' : n.startsWith('program') ? 'programador' : n.startsWith('vend') ? 'vendedor' : ''; };
 function mlog(t, ok){ const d=document.createElement('div'); d.className=ok?'ok':'er'; d.textContent=(ok?'✔ ':'✖ ')+t; $('mLog').prepend(d); }
-const AUTH_ERR = {'auth/email-already-in-use':'el correo ya existe con otra clave','auth/invalid-email':'correo no válido','auth/weak-password':'la clave debe tener al menos 6 caracteres','auth/invalid-credential':'clave actual incorrecta','auth/wrong-password':'clave actual incorrecta','auth/user-not-found':'el correo no existe','auth/too-many-requests':'demasiados intentos, espera unos minutos'};
+const AUTH_ERR = {'auth/email-already-in-use':'ese usuario ya existe con otra clave','auth/invalid-email':'usuario no válido (solo letras, números, punto o guion)','auth/weak-password':'la clave debe tener al menos 6 caracteres','auth/invalid-credential':'clave actual incorrecta','auth/wrong-password':'clave actual incorrecta','auth/user-not-found':'el usuario no existe','auth/too-many-requests':'demasiados intentos, espera unos minutos'};
 const errTxt=(e)=> AUTH_ERR[e.code] || e.code || e.message;
 async function loadUsers(){
   const tb=$('mUsers'); tb.replaceChildren();
-  let list=[]; try{ list = await FB.listUsers(); }catch(e){ const tr=document.createElement('tr'),td=document.createElement('td'); td.colSpan=5; td.className='msg'; td.textContent='No se pudo leer la lista de usuarios ('+(e.code||e.message)+').'; tr.appendChild(td); tb.appendChild(tr); return; }
+  let list=[]; try{ list = await FB.listUsers(); }catch(e){ const tr=document.createElement('tr'),td=document.createElement('td'); td.colSpan=6; td.className='msg'; td.textContent='No se pudo leer la lista de usuarios ('+(e.code||e.message)+').'; tr.appendChild(td); tb.appendChild(tr); return; }
   list.sort((a,b)=>(a.rol||'').localeCompare(b.rol||'')||(a.nombre||'').localeCompare(b.nombre||''));
   for(const u of list){
     const tr=document.createElement('tr');
     const td=(t)=>{ const x=document.createElement('td'); x.textContent=t; tr.appendChild(x); return x; };
-    td(u.nombre||''); td(u.email||'');
+    td(u.nombre||''); td(u.usuario||toUser(u.email));
     const tr3=document.createElement('td'); const sel=document.createElement('select');
     for(const [v,l] of Object.entries(ROL_TXT)) sel.appendChild(new Option(l,v)); sel.value=u.rol; tr3.appendChild(sel); tr.appendChild(tr3);
     const est=td(u.activo===false?'Inactivo':'Activo'); est.style.color=u.activo===false?'var(--bad)':'var(--ok)';
+    const cl=td(u.cambiarClave===true?'Debe cambiarla al ingresar':'Personal'); cl.style.color=u.cambiarClave===true?'var(--warn)':'var(--muted)';
     const ac=document.createElement('td'); ac.style.whiteSpace='nowrap';
     const bS=document.createElement('button'); bS.className='btn sm'; bS.textContent='Guardar rol';
     bS.onclick=async()=>{ if(u.id===FB.uid() && sel.value!=='admin'){ toast('No puedes quitarte el rol de Administrador a ti mismo.', true); sel.value='admin'; return; } try{ await FB.updateUser(u.id,{rol:sel.value}); toast(`Rol de ${u.nombre||u.email} actualizado.`); loadUsers(); }catch(e){ toast('Error: '+errTxt(e), true); } };
     const bA=document.createElement('button'); bA.className='btn sec sm'; bA.style.marginLeft='6px'; bA.textContent=u.activo===false?'Activar':'Desactivar';
     bA.onclick=async()=>{ if(u.id===FB.uid()){ toast('No puedes desactivarte a ti mismo.', true); return; } try{ await FB.updateUser(u.id,{activo:u.activo===false}); toast(`${u.nombre||u.email}: ${u.activo===false?'activado':'desactivado'}.`); loadUsers(); }catch(e){ toast('Error: '+errTxt(e), true); } };
-    ac.append(bS,bA); tr.appendChild(ac); tb.appendChild(tr);
+    const bC=document.createElement('button'); bC.className='btn sec sm'; bC.style.marginLeft='6px'; bC.textContent='Pedir cambio de clave';
+    bC.onclick=async()=>{ try{ await FB.updateUser(u.id,{cambiarClave:true}); toast(`${u.nombre||toUser(u.email)} deberá cambiar su clave en el próximo ingreso.`); loadUsers(); }catch(e){ toast('Error: '+errTxt(e), true); } };
+    ac.append(bS,bA,bC); tr.appendChild(ac); tb.appendChild(tr);
   }
 }
-async function createOrUpdate(nombre, email, clave, rol){
-  email=email.trim().toLowerCase();
-  const uid = await FB.createAuthUser(email, clave);
-  await FB.setUser(uid, {nombre:nombre.trim(), email, rol, activo:true});
+async function createOrUpdate(nombre, usuario, clave, rol){
+  usuario=String(usuario||'').trim().toLowerCase();
+  if(!/^[a-z0-9._-]{3,40}$/.test(usuario) && !usuario.includes('@')){ const e=new Error(); e.code='auth/invalid-email'; throw e; }
+  const email=toEmail(usuario);
+  const {uid, nuevo} = await FB.createAuthUser(email, clave);
+  const data={nombre:nombre.trim(), usuario:toUser(email), email, rol, activo:true}; if(nuevo) data.cambiarClave=true;
+  await FB.setUser(uid, data);
   return uid;
 }
 $('mCreate').addEventListener('submit', async e=>{
   e.preventDefault();
-  try{ await createOrUpdate($('mcNombre').value, $('mcCorreo').value, $('mcClave').value, $('mcRol').value); toast('Usuario creado: '+$('mcCorreo').value); mlog('Creado '+$('mcCorreo').value, true); e.target.reset(); loadUsers(); }
+  try{ await createOrUpdate($('mcNombre').value, $('mcCorreo').value, $('mcClave').value, $('mcRol').value); toast('Usuario creado: '+$('mcCorreo').value.trim().toLowerCase()); mlog('Creado '+$('mcCorreo').value, true); e.target.reset(); loadUsers(); }
   catch(err){ toast('No se pudo crear: '+errTxt(err), true); }
 });
 $('mPass').addEventListener('submit', async e=>{
   e.preventDefault();
-  try{ await FB.changePassword($('mpCorreo').value.trim(), $('mpActual').value, $('mpNueva').value); toast('Clave cambiada para '+$('mpCorreo').value); e.target.reset(); }
+  try{ const uidC = await FB.changePassword(toEmail($('mpCorreo').value), $('mpActual').value, $('mpNueva').value); await FB.setUser(uidC,{cambiarClave:true}).catch(()=>{}); toast('Clave cambiada para '+$('mpCorreo').value+'. Deberá crear su propia clave al ingresar.'); e.target.reset(); }
   catch(err){ toast('No se pudo cambiar: '+errTxt(err), true); }
 });
 $('mRefresh').addEventListener('click', loadUsers);
+let userTouched=false;
+$('mcCorreo').addEventListener('input',()=>{ userTouched=true; });
+$('mcNombre').addEventListener('input',()=>{ if(!userTouched) $('mcCorreo').value=genUser($('mcNombre').value); });
+$('mCreate').addEventListener('reset',()=>{ userTouched=false; });
 $('mPlantilla').addEventListener('click',()=>{
-  const ws=XLSX.utils.aoa_to_sheet([['Nombre','Correo','Clave','Rol'],['Juan Pérez','jperez@petroflex.cl','clave123','Vendedor'],['María Soto','msoto@petroflex.cl','clave456','Programador']]);
+  const ws=XLSX.utils.aoa_to_sheet([['Nombre','Usuario','Clave','Rol'],['Juan Pérez','jperez','clave123','Vendedor'],['María Soto','msoto','clave456','Programador']]);
   ws['!cols']=[{wch:28},{wch:32},{wch:16},{wch:16}];
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Usuarios'); XLSX.writeFile(wb,'Plantilla_Usuarios_Stock_vs_Deuda.xlsx');
 });
@@ -993,13 +1028,14 @@ $('mExcel').addEventListener('change', e=>{
   rd.onload=async ev=>{
     try{
       const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'});
-      const r=readSheetRows(wb,{nom:['nombre'],mail:['correo','email','mail'],'pw?':['clave','contrasena','password'],rol:['rol','perfil']});
-      if(!r) throw new Error('No encontré las columnas Nombre, Correo, Clave y Rol.');
+      const r=readSheetRows(wb,{nom:['nombre'],'usr?':['usuario','user','login'],'mail?':['correo','email','mail'],'pw?':['clave','contrasena','password'],rol:['rol','perfil']});
+      if(!r) throw new Error('No encontré las columnas Nombre, Usuario, Clave y Rol.');
       $('mLog').replaceChildren();
       let ok=0, bad=0;
       for(const a of r.rows){
-        if(!a) continue; const email=txt(a[r.idx.mail]).toLowerCase(); if(!email) continue;
-        const nombre=txt(a[r.idx.nom]), clave=r.idx.pw>=0?txt(a[r.idx.pw]):'', rol=ROL_IN(a[r.idx.rol]);
+        if(!a) continue; const nombre=txt(a[r.idx.nom]);
+        let email=(r.idx.usr>=0?txt(a[r.idx.usr]):'').toLowerCase(); if(!email && r.idx.mail>=0) email=txt(a[r.idx.mail]).toLowerCase(); if(!email) email=genUser(nombre); if(!email) continue;
+        const clave=r.idx.pw>=0?txt(a[r.idx.pw]):'', rol=ROL_IN(a[r.idx.rol]);
         if(!rol){ mlog(`${email}: rol "${txt(a[r.idx.rol])}" no válido`, false); bad++; continue; }
         try{ await createOrUpdate(nombre,email,clave,rol); mlog(`${email} (${ROL_TXT[rol]})`, true); ok++; }
         catch(err){ mlog(`${email}: ${errTxt(err)}`, false); bad++; }
@@ -1027,7 +1063,7 @@ function renderLog(){
   if(!d.length){ const tr=document.createElement('tr'),td=document.createElement('td'); td.colSpan=8; td.className='msg'; td.textContent='No hay ingresos en ese período.'; tr.appendChild(td); tb.appendChild(tr); return; }
   const frag=document.createDocumentFragment();
   for(const r of d){ const tr=document.createElement('tr');
-    for(const v of [fD(r.ingreso),fH(r.ingreso),r.nombre,r.email,ROL_TXT[r.rol]||r.rol,r.dispositivo||'',r.entendido?fH(r.entendido)+(fD(r.entendido)!==fD(r.ingreso)?' ('+fD(r.entendido)+')':''):'Sin confirmar',demora(r.ingreso,r.entendido)]){ const td=document.createElement('td'); td.textContent=v; tr.appendChild(td); }
+    for(const v of [fD(r.ingreso),fH(r.ingreso),r.nombre,toUser(r.email),ROL_TXT[r.rol]||r.rol,r.dispositivo||'',r.entendido?fH(r.entendido)+(fD(r.entendido)!==fD(r.ingreso)?' ('+fD(r.entendido)+')':''):'Sin confirmar',demora(r.ingreso,r.entendido)]){ const td=document.createElement('td'); td.textContent=v; tr.appendChild(td); }
     if(!r.entendido) tr.children[6].style.color='var(--bad)'; else tr.children[6].style.color='var(--ok)';
     frag.appendChild(tr); }
   tb.appendChild(frag);
@@ -1045,7 +1081,7 @@ $('lgBuscar').addEventListener('click', loadLog);
 $('lgDesde').addEventListener('change', loadLog); $('lgHasta').addEventListener('change', loadLog);
 $('lgUsr').addEventListener('change', renderLog); $('lgConf').addEventListener('change', renderLog);
 $('btnExportLog').addEventListener('click',()=>{
-  const data=logFiltered().map(r=>({'FECHA':fD(r.ingreso),'HORA INGRESO':fH(r.ingreso),'NOMBRE':r.nombre,'CORREO':r.email,'ROL':ROL_TXT[r.rol]||r.rol,'DISPOSITIVO':r.dispositivo||'','ENTENDIDO (FECHA)':fD(r.entendido),'ENTENDIDO (HORA)':r.entendido?fH(r.entendido):'Sin confirmar','DEMORA':demora(r.ingreso,r.entendido)}));
+  const data=logFiltered().map(r=>({'FECHA':fD(r.ingreso),'HORA INGRESO':fH(r.ingreso),'NOMBRE':r.nombre,'USUARIO':toUser(r.email),'ROL':ROL_TXT[r.rol]||r.rol,'DISPOSITIVO':r.dispositivo||'','ENTENDIDO (FECHA)':fD(r.entendido),'ENTENDIDO (HORA)':r.entendido?fH(r.entendido):'Sin confirmar','DEMORA':demora(r.ingreso,r.entendido)}));
   const ws=XLSX.utils.json_to_sheet(data); ws['!cols']=[{wch:12},{wch:12},{wch:28},{wch:30},{wch:14},{wch:14},{wch:16},{wch:16},{wch:12}];
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Ingresos'); XLSX.writeFile(wb, `Registro_Ingresos_${$('lgDesde').value}_a_${$('lgHasta').value}.xlsx`);
 });
@@ -1062,7 +1098,7 @@ if(window.FB) window.appStart();
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, updatePassword, setPersistence, inMemoryPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, updatePassword, setPersistence, inMemoryPersistence, browserLocalPersistence, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, writeBatch, onSnapshot, serverTimestamp, query, where, orderBy, limit, Timestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -1123,18 +1159,24 @@ window.FB = {
   setUser: (uid, data)=> setDoc(doc(db,'usuarios',uid), data, {merge:true}),
   updateUser: (uid, data)=> updateDoc(doc(db,'usuarios',uid), data),
   createAuthUser: async (email, pass)=>{
-    try{ const c = await createUserWithEmailAndPassword(auth2, email, pass); const uid=c.user.uid; await signOut(auth2); return uid; }
+    try{ const c = await createUserWithEmailAndPassword(auth2, email, pass); const uid=c.user.uid; await signOut(auth2); return {uid, nuevo:true}; }
     catch(e){
       if(e.code==='auth/email-already-in-use' && pass){ // ya existe: si la clave coincide, se recupera su UID para actualizar nombre/rol
         const c = await signInWithEmailAndPassword(auth2, email, pass).catch(()=>{ throw e; });
-        const uid=c.user.uid; await signOut(auth2); return uid;
+        const uid=c.user.uid; await signOut(auth2); return {uid, nuevo:false};
       }
       throw e;
     }
   },
   changePassword: async (email, actual, nueva)=>{
     const c = await signInWithEmailAndPassword(auth2, email, actual);
-    await updatePassword(c.user, nueva); await signOut(auth2);
+    await updatePassword(c.user, nueva); const uid=c.user.uid; await signOut(auth2); return uid;
+  },
+  changeOwnPassword: async (actual, nueva)=>{
+    const u = auth.currentUser;
+    await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, actual));
+    await updatePassword(u, nueva);
+    await updateDoc(doc(db,'usuarios',u.uid), {cambiarClave:false});
   }
 };
 if(window.appStart) window.appStart();
