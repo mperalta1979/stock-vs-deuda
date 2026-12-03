@@ -117,6 +117,7 @@ body.r-prog .adminonly{display:none!important}
 .btn.sm{padding:5px 10px;font-size:12px}
 .empty{padding:28px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:10px;margin-bottom:14px}
 .topupd{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+.sx-date{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--fg)}
 
 td.okv{color:var(--ok);font-weight:700}
 .chip.vio{color:#7c3aed;font-weight:700}
@@ -178,6 +179,7 @@ td.okv{color:var(--ok);font-weight:700}
     <button class="tab adm" data-sec="secSD">Con stock y sin deuda <span class="badge" id="bSD">—</span></button>
     <button class="tab adm" data-sec="secNV">NV por despachar con stock sin programar <span class="badge" id="bNV">—</span></button>
     <button class="tab adminonly" data-sec="secMaestro">⚙ Maestro de usuarios</button>
+    <button class="tab adminonly" data-sec="secLog">🕒 Registro de ingresos</button>
   </div>
 
   <section class="pane" id="secSV" hidden>
@@ -244,9 +246,31 @@ td.okv{color:var(--ok);font-weight:700}
       <button class="btn" type="submit">Cambiar clave</button>
       <p class="hint">Si no conoces la clave actual: en Firebase → Authentication → Usuarios, elimina el usuario y vuelve a crearlo aquí.</p>
     </form>
+    <form class="card mform" id="mNtfy" autocomplete="off">
+      <h3>🔔 Notificaciones Ntfy</h3>
+      <label>Servidor <input id="ntServer" value="https://ntfy.sh"></label>
+      <label>Tema (topic) <input id="ntTopic" placeholder="ej: petroflex-stock-x7k2q9"></label>
+      <label style="flex-direction:row;align-items:center;gap:8px;color:var(--fg)"><input type="checkbox" id="ntAdmin" style="width:auto"> Avisar también los ingresos de Administradores</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit">Guardar</button><button class="btn sec" type="button" id="ntTest">Enviar prueba</button></div>
+      <p class="hint">Llega un aviso cada vez que alguien aprieta <b>Entendido</b>. Usa un tema difícil de adivinar: cualquiera que conozca el nombre del tema puede leer sus avisos. Deja el tema vacío para desactivar.</p>
+    </form>
   </div>
   <div class="filters"><b style="font-size:14px">Usuarios</b><button class="btn sec sm" id="mRefresh" style="margin-left:auto">↻ Actualizar lista</button></div>
   <div class="tablewrap"><table class="utable"><thead><tr><th>NOMBRE</th><th>CORREO</th><th>ROL</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody id="mUsers"></tbody></table></div>
+  </section>
+
+  <section class="pane adminonly" id="secLog" hidden>
+  <p class="updated">Cada ingreso a la app queda registrado con su fecha y hora, y la hora en que la persona apretó <b>Entendido</b> en el aviso.</p>
+  <div class="filters">
+    <label>Desde <input type="date" id="lgDesde" class="sx-date"></label>
+    <label>Hasta <input type="date" id="lgHasta" class="sx-date"></label>
+    <label>Usuario <select id="lgUsr"></select></label>
+    <label>Confirmación <select id="lgConf"><option value="">Todos</option><option value="si">Apretó Entendido</option><option value="no">Sin confirmar</option></select></label>
+    <button class="btn sec" id="lgBuscar" type="button">↻ Buscar</button>
+    <button class="btn" id="btnExportLog" type="button" style="margin-left:auto">⬇ Exportar a Excel</button>
+  </div>
+  <p class="count" id="lgCount">—</p>
+  <div class="tablewrap"><table><thead><tr><th>FECHA</th><th>HORA INGRESO</th><th>NOMBRE</th><th>CORREO</th><th>ROL</th><th>DISPOSITIVO</th><th>ENTENDIDO (HORA)</th><th>DEMORA</th></tr></thead><tbody id="lgBody"></tbody></table></div>
   </section>
 
   <section class="pane" id="secCob">
@@ -712,7 +736,8 @@ function renderExtra(){
   renderSD(); renderNV(); renderSV();
 }
 function showSec(id){
-  if(id==='secMaestro' && ROLE!=='admin') id='secSV';
+  if((id==='secMaestro'||id==='secLog') && ROLE!=='admin') id='secSV';
+  if(id==='secLog' && ROLE==='admin') setTimeout(loadLog,0);
   if((id==='secCob'||id==='secSD'||id==='secNV') && ROLE==='vendedor') id='secSV';
   curSec=id; for(const sct of document.querySelectorAll(".pane")) sct.hidden = sct.id!==id;
   for(const b of document.querySelectorAll('.tab')) b.classList.toggle('on', b.dataset.sec===id);
@@ -825,6 +850,9 @@ function applyRole(p){
   $('login').hidden=true;
   showSec(ROLE==='vendedor' ? 'secSV' : 'secCob');
   showAviso();
+  window.ingresoId=null; window.ingresoAt=new Date();
+  FB.getAjustes().then(a=>{ window.AJ=a||{}; if(ROLE==='admin') fillNtfy(); }).catch(()=>{ window.AJ={}; });
+  FB.logIngreso({nombre:p.nombre||'', email:p.email||'', rol:ROLE, dispositivo: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'Celular/Tablet':'PC'}).then(id=>{ window.ingresoId=id; if(window.pendingOk){ window.pendingOk=false; FB.logEntendido(id).catch(()=>{}); } }).catch(e=>console.warn('registro ingreso', e));
   if(ROLE==='admin') loadUsers();
 }
 function updInfo(){
@@ -886,7 +914,31 @@ $('loginForm').addEventListener('submit', async e=>{
   }
 });
 for(const b of document.querySelectorAll('.eye[data-eye]')) b.addEventListener('click',()=>{ const i=$(b.dataset.eye), show=i.type==='password'; i.type=show?'text':'password'; b.textContent=show?'🙈':'👁'; b.title=b.ariaLabel=show?'Ocultar clave':'Mostrar clave'; i.focus(); });
-$('avisoOk').addEventListener('click',()=>{ $('aviso').hidden=true; });
+$('avisoOk').addEventListener('click',()=>{ $('aviso').hidden=true; if(window.ingresoId) FB.logEntendido(window.ingresoId).catch(e=>console.warn(e)); else window.pendingOk=true; notifyNtfy(); });
+async function sendNtfy(aj, title, message, tags){
+  const server=(aj.ntfyServer||'https://ntfy.sh').replace(/\/+$/,'');
+  const r = await fetch(server+'/', {method:'POST', body: JSON.stringify({topic: aj.ntfyTopic, title, message, tags, priority:3})});
+  if(!r.ok) throw new Error('Ntfy respondió '+r.status);
+}
+function notifyNtfy(){
+  const aj=window.AJ||{}; if(!aj.ntfyTopic || !PROFILE) return;
+  if(ROLE==='admin' && !aj.ntfyAdmin) return;
+  const ing=window.ingresoAt||new Date(), ok=new Date();
+  const h=(d)=>d.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  sendNtfy(aj, `Stock vs Deuda: ${PROFILE.nombre||PROFILE.email}`, `${PROFILE.nombre||''} (${ROL_TXT[ROLE]}) · ${PROFILE.email}\nIngresó: ${ing.toLocaleDateString('es-CL')} ${h(ing)}\nApretó Entendido: ${h(ok)}`, ['white_check_mark']).catch(e=>console.warn('ntfy', e));
+}
+function fillNtfy(){ const a=window.AJ||{}; $('ntServer').value=a.ntfyServer||'https://ntfy.sh'; $('ntTopic').value=a.ntfyTopic||''; $('ntAdmin').checked=!!a.ntfyAdmin; }
+$('mNtfy').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const a={ntfyServer:$('ntServer').value.trim()||'https://ntfy.sh', ntfyTopic:$('ntTopic').value.trim(), ntfyAdmin:$('ntAdmin').checked};
+  if(a.ntfyTopic && !/^[A-Za-z0-9_-]{1,64}$/.test(a.ntfyTopic)){ toast('El tema solo puede tener letras, números, guion y guion bajo.', true); return; }
+  try{ await FB.setAjustes(a); window.AJ=Object.assign(window.AJ||{}, a); toast(a.ntfyTopic?'Notificaciones Ntfy guardadas.':'Notificaciones Ntfy desactivadas.'); }catch(err){ toast('No se pudo guardar: '+(err.code||err.message), true); }
+});
+$('ntTest').addEventListener('click', async ()=>{
+  const a={ntfyServer:$('ntServer').value.trim(), ntfyTopic:$('ntTopic').value.trim()};
+  if(!a.ntfyTopic){ toast('Escribe el tema primero.', true); return; }
+  try{ await sendNtfy(a, 'Stock vs Deuda: prueba', 'Si ves este mensaje, las notificaciones funcionan.', ['bell']); toast('Prueba enviada. Revisa la app Ntfy.'); }catch(err){ toast('No se pudo enviar: '+err.message, true); }
+});
 $('btnLogout').addEventListener('click', async ()=>{ closePop(); await FB.logout(); });
 
 // ---------- Maestro de usuarios (solo Administrador) ----------
@@ -960,6 +1012,44 @@ $('mExcel').addEventListener('change', e=>{
   rd.readAsArrayBuffer(f);
 });
 
+// ---------- Registro de ingresos (solo Administrador) ----------
+let logRows=[];
+const ymd=(d)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+(function initLogDates(){ const h=new Date(), d=new Date(); d.setDate(d.getDate()-6); $('lgDesde').value=ymd(d); $('lgHasta').value=ymd(h); })();
+const fD=(t)=> t ? t.toLocaleDateString('es-CL') : '';
+const fH=(t)=> t ? t.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '';
+function demora(a,b){ if(!a||!b) return ''; const s=Math.max(0,Math.round((b-a)/1000)); return s<60? s+' s' : Math.floor(s/60)+' min '+(s%60)+' s'; }
+function logFiltered(){ const u=$('lgUsr').value, c=$('lgConf').value; return logRows.filter(r=>(!u||r.email===u)&&(!c||(c==='si'?!!r.entendido:!r.entendido))); }
+function renderLog(){
+  const d=logFiltered(), tb=$('lgBody'); tb.replaceChildren();
+  const conf=d.filter(r=>r.entendido).length;
+  $('lgCount').textContent=`${fmt.format(d.length)} ingresos · ${fmt.format(conf)} con Entendido · ${fmt.format(d.length-conf)} sin confirmar · ${fmt.format(new Set(d.map(r=>r.email)).size)} usuarios`;
+  if(!d.length){ const tr=document.createElement('tr'),td=document.createElement('td'); td.colSpan=8; td.className='msg'; td.textContent='No hay ingresos en ese período.'; tr.appendChild(td); tb.appendChild(tr); return; }
+  const frag=document.createDocumentFragment();
+  for(const r of d){ const tr=document.createElement('tr');
+    for(const v of [fD(r.ingreso),fH(r.ingreso),r.nombre,r.email,ROL_TXT[r.rol]||r.rol,r.dispositivo||'',r.entendido?fH(r.entendido)+(fD(r.entendido)!==fD(r.ingreso)?' ('+fD(r.entendido)+')':''):'Sin confirmar',demora(r.ingreso,r.entendido)]){ const td=document.createElement('td'); td.textContent=v; tr.appendChild(td); }
+    if(!r.entendido) tr.children[6].style.color='var(--bad)'; else tr.children[6].style.color='var(--ok)';
+    frag.appendChild(tr); }
+  tb.appendChild(frag);
+}
+async function loadLog(){
+  const a=new Date($('lgDesde').value+'T00:00:00'), b=new Date($('lgHasta').value+'T23:59:59');
+  if(isNaN(a)||isNaN(b)){ toast('Revisa las fechas.', true); return; }
+  $('lgCount').textContent='Buscando…';
+  try{ logRows = await FB.listIngresos(a,b); }catch(e){ console.error(e); $('lgCount').textContent='No se pudo leer el registro ('+(e.code||e.message)+'). Revisa que publicaste las reglas nuevas de Firestore.'; return; }
+  const us=[...new Map(logRows.map(r=>[r.email,r.nombre||r.email])).entries()].sort((x,y)=>x[1].localeCompare(y[1])), sel=$('lgUsr'), cur=sel.value;
+  sel.replaceChildren(new Option('Todos',''),...us.map(([e,n])=>new Option(n+' ('+e+')',e))); sel.value=us.some(([e])=>e===cur)?cur:'';
+  renderLog();
+}
+$('lgBuscar').addEventListener('click', loadLog);
+$('lgDesde').addEventListener('change', loadLog); $('lgHasta').addEventListener('change', loadLog);
+$('lgUsr').addEventListener('change', renderLog); $('lgConf').addEventListener('change', renderLog);
+$('btnExportLog').addEventListener('click',()=>{
+  const data=logFiltered().map(r=>({'FECHA':fD(r.ingreso),'HORA INGRESO':fH(r.ingreso),'NOMBRE':r.nombre,'CORREO':r.email,'ROL':ROL_TXT[r.rol]||r.rol,'DISPOSITIVO':r.dispositivo||'','ENTENDIDO (FECHA)':fD(r.entendido),'ENTENDIDO (HORA)':r.entendido?fH(r.entendido):'Sin confirmar','DEMORA':demora(r.ingreso,r.entendido)}));
+  const ws=XLSX.utils.json_to_sheet(data); ws['!cols']=[{wch:12},{wch:12},{wch:28},{wch:30},{wch:14},{wch:14},{wch:16},{wch:16},{wch:12}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Ingresos'); XLSX.writeFile(wb, `Registro_Ingresos_${$('lgDesde').value}_a_${$('lgHasta').value}.xlsx`);
+});
+
 // ---------- Instalar como app ----------
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferredPrompt=e; $('btnInstall').hidden=false; });
 $('btnInstall').addEventListener('click', async ()=>{ if(!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; $('btnInstall').hidden=true; });
@@ -973,7 +1063,7 @@ if(window.FB) window.appStart();
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, updatePassword, setPersistence, inMemoryPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, collection, writeBatch, onSnapshot } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, writeBatch, onSnapshot, serverTimestamp, query, where, orderBy, limit, Timestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBoDNexCeQRtWm_4ms58Gk4NorJ8SeCAsQ",
@@ -1020,6 +1110,14 @@ window.FB = {
     b.set(doc(db,'config','meta'), {version, fullParts:fullParts.length, vendParts:vendParts.length, stockInfo:full.stockInfo||null, vistaInfo:full.vistaInfo||null, by});
     await b.commit();
     return version;
+  },
+  getAjustes: async ()=>{ const s=await getDoc(doc(db,'config','ajustes')); return s.exists()? s.data():{}; },
+  setAjustes: (a)=> setDoc(doc(db,'config','ajustes'), a, {merge:true}),
+  logIngreso: async (info)=>{ const r = await addDoc(collection(db,'ingresos'), {...info, uid: auth.currentUser.uid, ingreso: serverTimestamp(), entendido: null}); return r.id; },
+  logEntendido: (id)=> updateDoc(doc(db,'ingresos',id), {entendido: serverTimestamp()}),
+  listIngresos: async (desde, hasta)=>{
+    const q = query(collection(db,'ingresos'), where('ingreso','>=',Timestamp.fromDate(desde)), where('ingreso','<=',Timestamp.fromDate(hasta)), orderBy('ingreso','desc'), limit(5000));
+    return (await getDocs(q)).docs.map(d=>{ const x=d.data(); return {...x, ingreso: x.ingreso? x.ingreso.toDate():null, entendido: x.entendido? x.entendido.toDate():null}; });
   },
   listUsers: async ()=> (await getDocs(collection(db,'usuarios'))).docs.map(d=>({id:d.id, ...d.data()})),
   setUser: (uid, data)=> setDoc(doc(db,'usuarios',uid), data, {merge:true}),
