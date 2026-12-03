@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f5fbf">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Stock vs Deuda · Petroflex</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--fg:#1d2430;--muted:#667085;--line:#e3e6eb;--ok:#14804a;--warn:#b25e09;--bad:#c4321f;--accent:#1f5fbf}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--fg);font-size:14px}
+.wrap{max-width:1500px;margin:0 auto;padding:20px}
+h1{font-size:22px;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 16px;max-width:80ch}
+.lead b{color:var(--fg)}
+.loader{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h3{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+.fileinfo{font-size:12px;color:var(--muted);margin-top:6px;min-height:16px}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn.sec{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+.btn:hover{filter:brightness(1.08)}
+input[type=file]{display:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.tile .lbl{font-size:12px;color:var(--muted)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+.tile .note{font-size:12px;color:var(--muted)}
+.tile{cursor:pointer;transition:box-shadow .15s}
+.tile:hover{box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.tile.ok .val{color:var(--ok)}.tile.warn .val{color:var(--warn)}.tile.bad .val{color:var(--bad)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:8px}
+.filters label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}
+select,input[type=search]{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--fg);min-width:180px}
+.count{font-size:12px;color:var(--muted);margin:0 0 8px}
+.tablewrap{overflow:auto;max-height:70vh;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:#eef1f5;text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:2;cursor:pointer;user-select:none}
+thead tr:first-child th{top:0;cursor:default;text-align:center;font-size:11px;color:var(--muted)}
+thead tr:nth-child(2) th{top:29px}
+th.n,td.n{text-align:right}
+td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.prod{white-space:normal}
+td.zero{color:#b0b6c0}
+td.falt{color:var(--bad);font-weight:700}
+.bl{border-left:1px solid var(--line)}
+tbody tr:hover td{background:#f3f6fa}
+td{background:var(--panel)}
+.sk1{position:sticky;left:0;z-index:1;min-width:90px;max-width:90px;width:90px}
+.sk2{position:sticky;left:90px;z-index:1;min-width:260px;max-width:260px;width:260px;box-shadow:inset -1px 0 0 var(--line),4px 0 6px -4px rgba(0,0,0,.12)}
+th.sk1,th.sk2{z-index:4;background:#eef1f5}
+td.drill{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--accent)}
+td.drill:hover,td.drill.on{background:#e8f0fc}
+.pop{position:fixed;z-index:20;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:10px 12px;max-width:min(560px,92vw);max-height:60vh;overflow:auto;font-size:12.5px;display:none}
+.pop.show{display:block}
+.pop h4{margin:0 0 2px;font-size:13px}
+.pop .sub{color:var(--muted);margin:0 0 8px;font-size:12px}
+.pop table{width:100%;font-size:12px}
+.pop th{position:static;background:#f3f5f8;cursor:default;padding:5px 6px}
+.pop td{padding:4px 6px;white-space:normal;background:transparent}
+.pop .x{float:right;border:0;background:none;font-size:16px;cursor:pointer;color:var(--muted);line-height:1}
+.pop .hint{color:var(--muted);font-size:11px;margin-top:6px}
+.chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;border:1px solid currentColor;font-weight:600}
+.chip.p1{color:var(--bad)}.chip.p2{color:var(--warn)}.chip.p3{color:var(--muted)}.chip.p4{color:var(--ok)}
+.chip.c1{color:var(--ok)}.chip.c2{color:var(--warn)}.chip.c3{color:var(--bad)}.chip.c4{color:var(--muted)}
+.msg{padding:20px;color:var(--muted)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d2430;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10;max-width:90vw}
+.toast.show{opacity:1}
+.toast.err{background:var(--bad)}
+details{margin-top:16px;color:var(--muted);font-size:12.5px}
+.sorted::after{content:" ▾"}
+.sorted.asc::after{content:" ▴"}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:4px 0 14px;flex-wrap:wrap}
+.tab{border:0;background:none;font:inherit;font-weight:600;color:var(--muted);padding:9px 14px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent)}
+.tab .badge{display:inline-block;background:#eef1f5;color:var(--fg);border-radius:999px;padding:0 8px;margin-left:6px;font-size:12px}
+.pane[hidden]{display:none}
+.chip.l1{color:var(--ok)}.chip.l2{color:var(--warn)}
+.login{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+.login .card{width:min(360px,100%);padding:24px}
+.login h2{margin:0 0 4px;font-size:20px}
+.login p{margin:0 0 16px;color:var(--muted);font-size:13px}
+.login label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);margin-bottom:12px}
+.login input{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px}
+.login .err{color:var(--bad);font-size:12.5px;min-height:18px;margin:0 0 8px}
+.login .btn{width:100%;justify-content:center}
+.pw{position:relative;display:block}.pw input{width:100%;padding-right:42px}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;font-size:17px;padding:4px 8px;line-height:1;opacity:.75}
+.eye.off{opacity:.35;text-decoration:line-through}
+.userbar{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.userbar b{color:var(--fg)}
+.rolechip{background:#eef1f5;border-radius:999px;padding:2px 10px;font-size:12px;color:var(--fg)}
+body.r-vendedor .adm{display:none!important}
+body:not(.r-admin) .adminonly{display:none!important}
+.svbar{display:flex;height:34px;border-radius:8px;overflow:hidden;background:#eef1f5}
+.svbar div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;min-width:0;cursor:pointer}
+.svleg{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;font-size:13px}
+.svleg span.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.tile.sv.on{outline:2px solid var(--accent)}
+.chip.s3{color:var(--bad)}
+.chip.s1{color:var(--accent)}
+[hidden]{display:none!important}
+body.r-prog .adminonly{display:none!important}
+.boot{position:fixed;inset:0;background:var(--bg);z-index:60;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:14px}
+.mform label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);margin-bottom:10px}
+.mform input,.mform select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--fg)}
+.mform h3{margin:0 0 10px;font-size:14px}
+.mform .hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.mlog{font-size:12.5px;margin-top:8px;max-height:220px;overflow:auto}
+.mlog div{padding:3px 0;border-bottom:1px solid var(--line)}
+.mlog .ok{color:var(--ok)} .mlog .er{color:var(--bad)}
+.utable td select{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px}
+.btn.sm{padding:5px 10px;font-size:12px}
+.empty{padding:28px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:10px;margin-bottom:14px}
+.topupd{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+
+td.okv{color:var(--ok);font-weight:700}.chip.s2{color:var(--muted)}
+.updated{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.toprow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toprow">
+    <div>
+      <h1>Stock B2 + B7 vs Deuda de NV (A y P)</h1>
+      <p class="lead adm" id="lead">—</p>
+      <p class="topupd" id="topUpd">—</p>
+    </div>
+    <div class="userbar" id="userbar">
+      <button class="btn sec" id="btnInstall" hidden>📲 Instalar app</button>
+      <span>Usuario: <b id="uName">—</b></span><span class="rolechip" id="uRole">—</span>
+      <button class="btn sec" id="btnLogout">Salir</button>
+    </div>
+  </div>
+
+  <div class="loader adminonly">
+    <div class="card">
+      <h3>1 · Query Stock B2 y B7</h3>
+      <label class="btn" for="fStock">📎 Adjuntar Excel de stock</label>
+      <input type="file" id="fStock" accept=".xlsx,.xls,.xlsm">
+      <div class="fileinfo" id="infoStock">—</div>
+    </div>
+    <div class="card">
+      <h3>2 · NV con programación</h3>
+      <label class="btn" for="fVista">📎 Adjuntar Excel NV con programación</label>
+      <input type="file" id="fVista" accept=".xlsx,.xls,.xlsm">
+      <div class="fileinfo" id="infoVista">—</div>
+    </div>
+
+  </div>
+
+  <div id="emptyMsg" class="empty" hidden>—</div>
+  <div class="tiles adm">
+    <div class="card tile" data-f="deuda"><div class="lbl">Códigos con deuda</div><div class="val" id="kDeuda">—</div><div class="note">NV estado A/P con saldo</div></div>
+    <div class="card tile ok" data-f="Cubre"><div class="lbl">Cubre</div><div class="val" id="kCubre">—</div><div class="note" id="pCubre">—</div></div>
+    <div class="card tile warn" data-f="Cubre parcial"><div class="lbl">Cubre parcial</div><div class="val" id="kParcial">—</div><div class="note" id="pParcial">—</div></div>
+    <div class="card tile bad" data-f="Sin stock"><div class="lbl">Sin stock</div><div class="val" id="kSin">—</div><div class="note" id="pSin">—</div></div>
+    <div class="card tile bad" data-tab="secNV"><div class="lbl">NV por despachar con stock, sin programar</div><div class="val" id="kProgramar">—</div><div class="note" id="pProgramar">—</div></div>
+    <div class="card tile" data-tab="secSD"><div class="lbl">Con stock y sin deuda</div><div class="val" id="kSinDeuda">—</div><div class="note">Stock B2/B7 sin NV A/P</div></div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" data-sec="secSV">Stock vs Deuda <span class="badge" id="bSV">—</span></button>
+    <button class="tab on adm" data-sec="secCob">Cobertura por código <span class="badge" id="bCob">—</span></button>
+    <button class="tab adm" data-sec="secSD">Con stock y sin deuda <span class="badge" id="bSD">—</span></button>
+    <button class="tab adm" data-sec="secNV">NV por despachar con stock sin programar <span class="badge" id="bNV">—</span></button>
+    <button class="tab adminonly" data-sec="secMaestro">⚙ Maestro de usuarios</button>
+  </div>
+
+  <section class="pane" id="secSV" hidden>
+  <p class="updated" id="svUpdated">—</p>
+  <div class="tiles" style="margin-bottom:12px">
+    <div class="card tile sv" data-sv=""><div class="lbl">Total códigos (con stock o con deuda)</div><div class="val" id="svK0">—</div><div class="note">100%</div></div>
+    <div class="card tile sv" data-sv="cs_cd"><div class="lbl">Con stock y con deuda</div><div class="val" id="svK1" style="color:var(--accent)">—</div><div class="note"><b id="svP1">—</b> del total</div></div>
+    <div class="card tile sv ok" data-sv="cs_sd"><div class="lbl">Con stock y sin deuda</div><div class="val" id="svK2">—</div><div class="note"><b id="svP2">—</b> del total</div></div>
+    <div class="card tile sv bad" data-sv="cd_ss"><div class="lbl">Con deuda y sin stock</div><div class="val" id="svK3">—</div><div class="note"><b id="svP3">—</b> del total</div></div>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="lbl" style="font-size:12px;color:var(--muted);margin-bottom:8px">Distribución de códigos</div>
+    <div class="svbar" id="svBar" role="img" aria-label="Distribución de códigos por stock y deuda"></div>
+    <div class="svleg" id="svLeg"></div>
+    <div class="note" style="margin-top:10px;font-size:12px;color:var(--muted)">De los códigos con stock y con deuda, en <b id="svK4">—</b> la deuda usa todo el stock (disponible 0).</div>
+  </div>
+  <div class="filters">
+    <label>Deuda
+      <select id="svDeuda">
+        <option value="">Todos</option>
+        <option value="cs_cd">Con stock y con deuda</option>
+        <option value="cs_sd">Con stock y sin deuda</option>
+        <option value="cd_ss">Con deuda y sin stock</option>
+        <option value="disp">Con stock disponible</option>
+      </select>
+    </label>
+    <label>Grupo <select id="svGrupo"></select></label>
+    <label>Buscar <input type="search" id="svBuscar" placeholder="Código o producto"></label>
+    <button class="btn" id="btnExportSV" style="margin-left:auto">⬇ Exportar a Excel</button>
+  </div>
+  <p class="count" id="svCount">—</p>
+  <div class="tablewrap" id="svWrap"><table><thead><tr id="svHdr"></tr></thead><tbody id="svBody"></tbody></table></div>
+  <p class="updated" style="margin-top:8px">Porcentajes sobre el total de códigos activos que tienen stock o deuda. Stock total = bodega 2 + bodega 7 (negativos = 0). Deuda NV = saldo de NV aprobadas o pendientes (retira cliente + por despachar, incluidas las retenidas). Disponible = stock total − deuda NV (si la deuda supera el stock, el disponible es 0).</p>
+  </section>
+
+  <section class="pane adminonly" id="secMaestro" hidden>
+  <div class="mgrid">
+    <form class="card mform" id="mCreate" autocomplete="off">
+      <h3>Crear usuario</h3>
+      <label>Nombre <input id="mcNombre" required></label>
+      <label>Correo <input id="mcCorreo" type="email" required></label>
+      <label>Clave (mínimo 6 caracteres) <span class="pw"><input id="mcClave" type="password" minlength="6" required autocomplete="new-password"><button type="button" class="eye" data-eye="mcClave" aria-label="Mostrar clave">👁</button></span></label>
+      <label>Rol <select id="mcRol"><option value="vendedor">Vendedor</option><option value="programador">Programador</option><option value="admin">Administrador</option></select></label>
+      <button class="btn" type="submit">Crear usuario</button>
+    </form>
+    <div class="card mform">
+      <h3>Carga masiva desde Excel</h3>
+      <p class="hint" style="margin:0 0 10px">Columnas: <b>Nombre, Correo, Clave, Rol</b> (Rol: Administrador, Programador o Vendedor). Si el correo ya existe, se actualizan su nombre y rol.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sec" type="button" id="mPlantilla">⬇ Descargar plantilla</button>
+        <label class="btn" for="mExcel" style="margin:0;flex-direction:row;color:#fff;font-size:inherit">📎 Adjuntar Excel de usuarios</label>
+        <input type="file" id="mExcel" accept=".xlsx,.xls">
+      </div>
+      <div class="mlog" id="mLog"></div>
+    </div>
+    <form class="card mform" id="mPass" autocomplete="off">
+      <h3>Cambiar clave de un usuario</h3>
+      <label>Correo <input id="mpCorreo" type="email" required></label>
+      <label>Clave actual <span class="pw"><input id="mpActual" type="password" required autocomplete="off"><button type="button" class="eye" data-eye="mpActual" aria-label="Mostrar clave">👁</button></span></label>
+      <label>Clave nueva (mínimo 6) <span class="pw"><input id="mpNueva" type="password" minlength="6" required autocomplete="new-password"><button type="button" class="eye" data-eye="mpNueva" aria-label="Mostrar clave">👁</button></span></label>
+      <button class="btn" type="submit">Cambiar clave</button>
+      <p class="hint">Si no conoces la clave actual: en Firebase → Authentication → Usuarios, elimina el usuario y vuelve a crearlo aquí.</p>
+    </form>
+  </div>
+  <div class="filters"><b style="font-size:14px">Usuarios</b><button class="btn sec sm" id="mRefresh" style="margin-left:auto">↻ Actualizar lista</button></div>
+  <div class="tablewrap"><table class="utable"><thead><tr><th>NOMBRE</th><th>CORREO</th><th>ROL</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody id="mUsers"></tbody></table></div>
+  </section>
+
+  <section class="pane" id="secCob">
+  <div class="filters">
+    <label>Estado
+      <select id="fEstado">
+        <option value="deuda">Con deuda (todos)</option>
+        <option value="falta">No cubre (parcial + sin stock)</option>
+        <option value="Sin stock">Sin stock</option>
+        <option value="Cubre parcial">Cubre parcial</option>
+        <option value="Cubre">Cubre</option>
+        <option value="programar">Por despachar sin programar, con stock</option>
+      <option value="sinprog">Por despachar sin programar (todos)</option>
+      <option value="Sin deuda">Con stock y sin deuda</option>
+        <option value="">Todos</option>
+      </select>
+    </label>
+    <label>Grupo <select id="fGrupo"></select></label>
+    <label>Buscar <input type="search" id="fBuscar" placeholder="Código o producto"></label>
+    <button class="btn" id="btnExportCob" style="margin-left:auto">⬇ Exportar a Excel</button>
+  </div>
+  <div class="card" id="orphan" style="display:none;border-color:var(--warn);margin-bottom:10px"></div>
+  <p class="count" id="count">—</p>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th class="sk1"></th><th class="sk2"></th><th colspan="4"></th><th colspan="4" class="bl">DEUDA NV (A y P)</th><th colspan="2" class="bl">PROGRAMADO</th><th colspan="3" class="bl">COBERTURA STOCK</th><th colspan="2" class="bl">CONTROL PROGRAMACIÓN</th></tr>
+        <tr id="hdr"></tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  </section>
+
+  <section class="pane" id="secSD" hidden>
+  <p class="lead" style="margin-bottom:10px">Códigos activos con stock en bodega 2 y/o bodega 7 que no tienen saldo en ninguna NV aprobada o pendiente.</p>
+  <div class="filters">
+    <label>Grupo <select id="sdGrupo"></select></label>
+    <label>Buscar <input type="search" id="sdBuscar" placeholder="Código o producto"></label>
+    <button class="btn" id="btnExportSD" style="margin-left:auto">⬇ Exportar a Excel</button>
+  </div>
+  <p class="count" id="sdCount">—</p>
+  <div class="tablewrap" id="sdWrap"><table><thead><tr id="sdHdr"></tr></thead><tbody id="sdBody"></tbody></table></div>
+  </section>
+
+  <section class="pane" id="secNV" hidden>
+  <div class="toprow" style="margin-bottom:10px">
+    <p class="lead" style="margin:0">Solo NV <b>por despachar</b> (estado A/P) con cantidad <b>sin programar</b> y con stock disponible para cubrirla. El stock disponible es B2 + B7 menos lo que ya está programado; se asigna primero a las NV no retenidas y después a las retenidas, en cada grupo por fecha de emisión (la más antigua primero).</p>
+    <button class="btn" id="btnExportNV">⬇ Exportar a Excel</button>
+  </div>
+  <div class="tiles" style="margin-bottom:10px">
+    <div class="card"><div class="lbl">NV por despachar con stock, sin programar</div><div class="val" id="nvK1">—</div></div>
+    <div class="card"><div class="lbl">Líneas (NV + código)</div><div class="val" id="nvK2">—</div></div>
+    <div class="card"><div class="lbl">Vendedores involucrados</div><div class="val" id="nvK3">—</div></div>
+    <div class="card"><div class="lbl">Saldo valorizado $</div><div class="val" id="nvK4">—</div><div class="note">Saldo$ de esas líneas (NV completa por código)</div></div>
+  </div>
+  <div class="filters">
+    <label>Vendedor <select id="nvVen"></select></label>
+    <label>Programación
+      <select id="nvProg">
+        <option value="">Todas</option>
+        <option value="Sin programar">Sin programar</option>
+        <option value="Programada parcial">Programada parcial</option>
+      </select>
+    </label>
+    <label>Retenida
+      <select id="nvRet">
+        <option value="">Todas</option>
+        <option value="No">No retenidas</option>
+        <option value="Sí">Retenidas</option>
+      </select>
+    </label>
+    <label>Cobertura
+      <select id="nvCob">
+        <option value="">Completa y parcial</option>
+        <option value="Completa">Solo completa</option>
+        <option value="Parcial">Solo parcial</option>
+      </select>
+    </label>
+    <label>Buscar <input type="search" id="nvBuscar" placeholder="NV, cliente, código o producto"></label>
+  </div>
+  <p class="count" id="nvCount">—</p>
+  <div class="tablewrap" id="nvWrap"><table><thead><tr id="nvHdr"></tr></thead><tbody id="nvBody"></tbody></table></div>
+  </section>
+
+  <details>
+    <summary>Cómo se calcula</summary>
+    <p><b>Stock:</b> códigos <i>Activo</i> del archivo Query Stock B2 y B7 (Stock_2 y Stock_7). <b>Deuda:</b> columna Saldo de las líneas de NV con nvEstado A o P y saldo &gt; 0 del archivo NV con programación. Se separa por la columna Despachar (Si = Por despachar, si no = Retira cliente) y por Retenida_Credito = "Si" (retenido). Se excluyen fletes/servicios y códigos que no están activos en el maestro de stock.</p>
+    <p><b>Deuda total</b> = Retenido retira cliente + Retenido por despachar + Retira cliente + Por despachar. <b>Stock disponible</b> = Stock B2 + Stock B7 (negativos = 0). <b>Faltante</b> = deuda total − stock disponible, si es positivo. <b>Cubre:</b> el stock alcanza para toda la deuda. <b>Cubre parcial:</b> hay stock pero no alcanza. <b>Sin stock:</b> hay deuda y no hay stock.</p>
+    <p><b>Programado retira cliente / por despachar:</b> suma de QPROG de cada línea del archivo NV con programación. <b>Por despachar sin programar:</b> por cada NV por despachar no retenida, saldo − cantidad programada (si es positivo). <b>Programación:</b> "Programar (hay stock)" si el stock B2+B7 que queda después de lo ya programado alcanza para lo pendiente; "Programar parcial" si alcanza solo una parte; "Sin stock para programar" si no queda stock; "Programado" si todo lo por despachar ya está programado.</p>
+    <p>Pasa el mouse (o haz clic) sobre una cantidad de deuda para ver las NV y clientes que la componen.</p>
+    <p>Los archivos cargados quedan guardados en este navegador hasta que cargues otros. Puedes cargar uno solo (por ejemplo, solo el stock nuevo) y se recalcula con el otro que ya estaba.</p>
+  </details>
+</div>
+<div class="boot" id="boot">Cargando…</div>
+<div class="toast" id="toast"></div>
+<div class="login" id="login" hidden>
+  <form class="card" id="loginForm" autocomplete="on">
+    <h2>Stock vs Deuda NV</h2>
+    <p>Petroflex S.A. · Ingresa con tu correo y clave</p>
+    <label>Correo <input id="lgUser" type="email" autocomplete="username" required></label>
+    <label>Clave <span class="pw"><input id="lgPass" type="password" autocomplete="current-password" required><button type="button" class="eye" id="lgEye" data-eye="lgPass" aria-label="Mostrar clave" title="Mostrar clave">👁</button></span></label>
+    <p class="err" id="lgErr"></p>
+    <button class="btn" type="submit" id="lgBtn">Ingresar</button>
+  </form>
+</div>
+
+<script src="xlsx.mini.min.js"></script>
+<script>
+let ROLE = null, PROFILE = null;
+const DRILL = {RET_RETIRA:'Retenido retira cliente',RET_DESPACHAR:'Retenido por despachar',RETIRA_CLIENTE:'Retira cliente',POR_DESPACHAR:'Por despachar',PROG_RETIRA:'Programado retira cliente',PROG_DESPACHAR:'Programado por despachar',DEUDA:'Deuda total',SIN_PROG:'Por despachar sin programar'};
+const DEUDA_K = ['RET_RETIRA','RET_DESPACHAR','RETIRA_CLIENTE','POR_DESPACHAR'];
+const COLS = [
+  ['CODIGO','CODIGO','sk1'],['PRODUCTO','PRODUCTO','prod sk2'],['UM','UM',''],['GRUPO','GRUPO',''],
+  ['STOCK_B2','STOCK B2','n'],['STOCK_B7','STOCK B7','n'],
+  ['RET_RETIRA','RETENIDO RETIRA CLIENTE','n bl'],['RET_DESPACHAR','RETENIDO POR DESPACHAR','n'],
+  ['RETIRA_CLIENTE','RETIRA CLIENTE','n'],['POR_DESPACHAR','POR DESPACHAR','n'],
+  ['PROG_RETIRA','PROGRAMADO RETIRA CLIENTE','n bl'],['PROG_DESPACHAR','PROGRAMADO POR DESPACHAR','n'],
+  ['DEUDA','DEUDA TOTAL','n bl'],['FALTANTE','FALTANTE','n'],['ESTADO','ESTADO',''],
+  ['SIN_PROG','POR DESPACHAR SIN PROGRAMAR','n bl'],['PROGRAMACION','PROGRAMACIÓN','']
+];
+const fmt = new Intl.NumberFormat('es-CL',{maximumFractionDigits:2});
+const $ = (id) => document.getElementById(id);
+let state = {estado:'deuda', grupo:'', q:'', sort:null, asc:false};
+let store = {stock:[], vista:[], stockInfo:null, vistaInfo:null};
+let rows = [];
+
+function toast(t, err){ const el=$('toast'); el.textContent=t; el.className='toast show'+(err?' err':''); clearTimeout(toast._t); toast._t=setTimeout(()=>el.className='toast',4000); }
+
+// ---------- Lectura de Excel ----------
+const norm = (s) => String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function readSheetRows(wb, needed){
+  // Busca la hoja y la fila de encabezados que contengan las columnas requeridas
+  for(const name of wb.SheetNames){
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:true, defval:null});
+    for(let h=0; h<Math.min(aoa.length,20); h++){
+      const hdr = (aoa[h]||[]).map(norm);
+      const idx = {}; let ok = true;
+      for(const [key, aliases] of Object.entries(needed)){
+        const i = hdr.findIndex(x => aliases.includes(x));
+        if(i<0){ ok = key.endsWith('?'); if(!ok) break; }
+        idx[key.replace('?','')] = i;
+      }
+      if(ok) return {sheet:name, rows: aoa.slice(h+1), idx, hdrRaw: aoa[h]};
+    }
+  }
+  return null;
+}
+const num = (v) => { if(v==null||v==='') return 0; if(typeof v==='number') return v; const n=parseFloat(String(v).replace(/\./g,'').replace(',','.')); return isNaN(n)?0:n; };
+const txt = (v) => String(v==null?'':v).trim();
+
+function parseStock(wb){
+  const r = readSheetRows(wb, {
+    cod:['codigo','codprod'], des:['descripcion','desprod'], um:['unidaddemedida','um','codumed'],
+    act:['activo'], grp:['descripciongrupo','desgrupo','grupo'], b2:['stock2','stockb2','b2'], b7:['stock7','stockb7','b7']
+  });
+  if(!r) throw new Error('No encontré las columnas del archivo de stock (Codigo, Descripcion, Unidad_de_Medida, Activo, Descripcion_Grupo, Stock_2, Stock_7).');
+  const out = [];
+  for(const a of r.rows){
+    if(!a) continue;
+    const cod = txt(a[r.idx.cod]); if(!cod) continue;
+    if(norm(a[r.idx.act]) !== 'activo') continue;
+    out.push([cod, txt(a[r.idx.des]), txt(a[r.idx.um]), txt(a[r.idx.grp]), num(a[r.idx.b2]), num(a[r.idx.b7])]);
+  }
+  if(!out.length) throw new Error('El archivo de stock no tiene códigos activos.');
+  return out;
+}
+function parseVista(wb){
+  const r = readSheetRows(wb, {
+    cod:['codprod','codigo'], est:['nvestado'], saldo:['saldo'], 'tipo?':['tipo'], ret:['retenidacredito'], nv:['numeronventa','nv'], 'cli?':['nomaux','cliente','razonsocial'], 'fec?':['fechaemis'], 'ven?':['vendes','vendedor'], 'retira?':['retira'], 'desp?':['despachar'], 'q?':['qprog'], 'fp?':['fprog']
+  });
+  if(!r) throw new Error('No encontré las columnas del archivo de NV (CodProd, nvEstado, Saldo, Tipo, Retenida_Credito, Numero_NVenta).');
+  const out = [];
+  const valIdx = (r.hdrRaw||[]).findIndex(h => String(h==null?'':h).trim().toLowerCase()==='saldo$');
+  for(const a of r.rows){
+    if(!a) continue;
+    const est = txt(a[r.idx.est]).toUpperCase();
+    if(est!=='A' && est!=='P') continue;
+    const saldo = num(a[r.idx.saldo]); if(!(saldo>0)) continue;
+    let tipo = r.idx.tipo>=0 ? txt(a[r.idx.tipo]).toUpperCase() : '';
+    if(tipo!=='R' && tipo!=='D'){ // sin columna Tipo: Despachar = Si -> por despachar; si no -> retira cliente
+      tipo = (r.idx.desp>=0 && norm(a[r.idx.desp])==='si') ? 'D' : 'R';
+    }
+    const qp = r.idx.q>=0 ? num(a[r.idx.q]) : 0;
+    const fpv = r.idx.fp>=0 ? a[r.idx.fp] : '';
+    const fp = (typeof fpv==='number' && fpv>=1) ? XLSX.SSF.format('dd/mm/yyyy', fpv) : (typeof fpv==='string' && /\d/.test(fpv) ? fpv.trim() : '');
+    const ret = norm(a[r.idx.ret])==='si' ? 1 : 0;
+    const g=(k)=> r.idx[k]>=0 ? txt(a[r.idx[k]]) : '';
+    const fv=r.idx.fec>=0 ? a[r.idx.fec] : '';
+    const fec = typeof fv==='number' ? XLSX.SSF.format('dd/mm/yyyy', fv) : txt(fv);
+    out.push([txt(a[r.idx.cod]), saldo, tipo, ret, txt(a[r.idx.nv]), g('cli'), fec, g('ven'), valIdx>=0 ? num(a[valIdx]) : 0, qp>0?qp:0, qp>0?fp:'', est]);
+  }
+  return out;
+}
+
+function parseProg(wb){
+  const r = readSheetRows(wb, {cod:['codigo','codprod'], nv:['nv','numeronventa'], q:['qprog'], 'f?':['fprog']});
+  if(!r) throw new Error('No encontré las columnas del archivo de programados (CODIGO, NV, FPROG, QPROG.).');
+  const out = [];
+  for(const a of r.rows){
+    if(!a) continue;
+    const cod = txt(a[r.idx.cod]); if(!cod) continue;
+    const q = num(a[r.idx.q]); if(!(q>0)) continue;
+    const nvv = a[r.idx.nv]; const nv = typeof nvv==='number' ? String(Math.round(nvv)) : txt(nvv);
+    const fv = r.idx.f>=0 ? a[r.idx.f] : '';
+    const f = (typeof fv==='number' && fv>=1) ? XLSX.SSF.format('dd/mm/yyyy', fv) : (typeof fv==='string' ? fv.trim() : '');
+    out.push([cod, nv, q, f]);
+  }
+  return out;
+}
+function handleFile(input, kind){
+  const f = input.files && input.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = (e) => {
+    try{
+      const wb = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+      const data = kind==='stock' ? parseStock(wb) : parseVista(wb);
+      store[kind] = data;
+      store[kind+'Info'] = {name:f.name, at:new Date().toISOString(), n:data.length};
+      store[kind+'Info'].by = PROFILE ? PROFILE.nombre || PROFILE.email : '';
+      compute(); render();
+      publishData();
+      toast(kind==='stock' ? `Stock cargado: ${fmt.format(data.length)} códigos activos.` : kind==='vista' ? `NV con programación cargadas: ${fmt.format(data.length)} líneas A/P con saldo.` : `Programados cargados: ${fmt.format(data.length)} líneas con cantidad programada.`);
+    }catch(err){ toast(err.message || 'No se pudo leer el archivo.', true); }
+    input.value='';
+  };
+  rd.readAsArrayBuffer(f);
+}
+
+// ---------- Cálculo ----------
+function compute(){
+  const act = new Map();
+  for(const [cod,des,um,grp,b2,b7] of store.stock) act.set(cod,{CODIGO:cod,PRODUCTO:des,UM:um,GRUPO:grp,STOCK_B2:b2,STOCK_B7:b7,RET_RETIRA:0,RET_DESPACHAR:0,RETIRA_CLIENTE:0,POR_DESPACHAR:0,PROG_RETIRA:0,PROG_DESPACHAR:0,nvs:new Set(),det:[],lines:new Map()});
+  for(const [cod,saldo,tipo,ret,nv,cli,fec,ven,val,qp,fp,est] of store.vista){
+    const r = act.get(cod); if(!r) continue; // fletes, servicios o códigos no activos
+    if(ret){ if(tipo==='R') r.RET_RETIRA+=saldo; else r.RET_DESPACHAR+=saldo; }
+    else { if(tipo==='R') r.RETIRA_CLIENTE+=saldo; else r.POR_DESPACHAR+=saldo; }
+    r.nvs.add(nv);
+    const lk = r.lines.get(nv) || {tipo,ret,est:est||'',saldo:0,q:0,val:0,fprog:'',cli,ven,fec}; lk.saldo+=saldo; lk.val+=(val||0);
+    if(qp>0){ lk.q+=qp; if(fp) lk.fprog=fp; const pk = tipo==='R'?'PROG_RETIRA':'PROG_DESPACHAR'; r[pk]+=qp; const pe=r.det.find(x=>x.k===pk&&x.nv===nv); if(pe) pe.saldo+=qp; else r.det.push({k:pk,nv,est:est||'',ret,cli:cli||'',fec:fp||'',ven:ven||'',saldo:qp}); } r.lines.set(nv,lk);
+    const k = ret ? (tipo==='R'?'RET_RETIRA':'RET_DESPACHAR') : (tipo==='R'?'RETIRA_CLIENTE':'POR_DESPACHAR');
+    const ex = r.det.find(x=>x.k===k && x.nv===nv);
+    if(ex) ex.saldo+=saldo; else r.det.push({k,nv,est:est||'',ret,cli:cli||'',fec:fec||'',ven:ven||'',saldo});
+  }
+  window.orphans = [];
+  rows = []; window.nvLines = [];
+  const dkey = (f)=>{ const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(f||''); return m ? m[3]+m[2].padStart(2,'0')+m[1].padStart(2,'0') : '99999999'; };
+  for(const r of act.values()){
+    // Stock libre = B2+B7 menos lo ya programado (retira + despacho). Se asigna a lo NO programado
+    // de las NV por despachar no retenidas, por fecha de emisión (la más antigua primero).
+    let rem = Math.max(0,r.STOCK_B2) + Math.max(0,r.STOCK_B7) - r.PROG_RETIRA - r.PROG_DESPACHAR;
+    const dl = [...r.lines].filter(([,lk])=>lk.tipo!=='R' && lk.saldo-lk.q>0).sort((a,b)=> (a[1].ret-b[1].ret) || dkey(a[1].fec).localeCompare(dkey(b[1].fec)) || a[0].localeCompare(b[0]));
+    for(const [nv,lk] of dl){
+      const pend = lk.saldo - lk.q;
+      const asig = Math.max(0, Math.min(pend, rem)); rem -= asig;
+      if(asig>0) nvLines.push({NV:nv, ESTADO_NV:lk.est, RETENIDA:lk.ret?'Sí':'No', FECHA:lk.fec, CLIENTE:lk.cli||'', VENDEDOR:lk.ven||'', CODIGO:r.CODIGO, PRODUCTO:r.PRODUCTO, UM:r.UM,
+        SALDO:lk.saldo, PROGRAMADO:lk.q, PEND_PROG:pend, STOCK_ASIG:asig, COBERTURA: asig>=pend ? 'Completa' : 'Parcial',
+        PROG_EST: lk.q>0 ? 'Programada parcial' : 'Sin programar', VALOR:lk.val, _d:dkey(lk.fec)});
+    }
+    let sinProg = 0;
+    for(const [nv,lk] of r.lines){
+      if(lk.tipo!=='R' && !lk.ret){ const p = Math.max(0, lk.saldo - lk.q); if(p>0){ sinProg += p; r.det.push({k:'SIN_PROG',nv,est:lk.est,ret:lk.ret,cli:lk.cli||'',fec:lk.fec||'',ven:lk.ven||'',saldo:p}); } }
+    }
+    r.SIN_PROG = sinProg; delete r.lines;
+    const deuda = r.RET_RETIRA + r.RET_DESPACHAR + r.RETIRA_CLIENTE + r.POR_DESPACHAR;
+    if(r.STOCK_B2===0 && r.STOCK_B7===0 && deuda===0) continue;
+    const disp = Math.max(0,r.STOCK_B2) + Math.max(0,r.STOCK_B7);
+    r.DEUDA = deuda; r.STOCK_TOTAL = disp; r.FALTANTE = Math.max(0, deuda - disp); r.NV = r.nvs.size; delete r.nvs;
+    r.ESTADO = deuda===0 ? 'Sin deuda' : disp>=deuda ? 'Cubre' : disp>0 ? 'Cubre parcial' : 'Sin stock';
+    const libre = disp - r.PROG_RETIRA - r.PROG_DESPACHAR;
+    r.PROGRAMACION = r.SIN_PROG>0 ? (libre>=r.SIN_PROG ? 'Programar (hay stock)' : libre>0 ? 'Programar parcial' : 'Sin stock para programar')
+                   : (r.POR_DESPACHAR>0 ? 'Programado' : '');
+    rows.push(r);
+  }
+}
+
+// ---------- Render ----------
+const ORD = {'Sin stock':0,'Cubre parcial':1,'Cubre':2,'Sin deuda':3};
+const PORD = {'Programar (hay stock)':0,'Programar parcial':1,'Sin stock para programar':2,'Programado':3,'':4};
+const PCHIP = {'Programar (hay stock)':'p1','Programar parcial':'p2','Sin stock para programar':'p3','Programado':'p4'};
+const CHIP = {'Cubre':'c1','Cubre parcial':'c2','Sin stock':'c3','Sin deuda':'c4'};
+function filtered(){
+  const s = state, q = s.q.trim().toLowerCase();
+  let out = rows.filter(r => {
+    if(s.estado==='deuda' && r.ESTADO==='Sin deuda') return false;
+    if(s.estado==='falta' && !(r.ESTADO==='Sin stock'||r.ESTADO==='Cubre parcial')) return false;
+    if(s.estado==='programar' && !(r.PROGRAMACION==='Programar (hay stock)'||r.PROGRAMACION==='Programar parcial')) return false;
+    if(s.estado==='sinprog' && !(r.SIN_PROG>0)) return false;
+    if(s.estado && !['deuda','falta','programar','sinprog'].includes(s.estado) && r.ESTADO!==s.estado) return false;
+    if(s.grupo && r.GRUPO!==s.grupo) return false;
+    if(q && !(r.CODIGO.toLowerCase().includes(q) || r.PRODUCTO.toLowerCase().includes(q))) return false;
+    return true;
+  });
+  if(s.sort){
+    const k=s.sort, dir=s.asc?1:-1;
+    out.sort((a,b)=> (typeof a[k]==='number' ? (a[k]-b[k]) : (k==='ESTADO' ? ORD[a[k]]-ORD[b[k]] : String(a[k]).localeCompare(String(b[k]))))*dir);
+  } else {
+    if(s.estado==='programar'||s.estado==='sinprog') out.sort((a,b)=>(PORD[a.PROGRAMACION]??9)-(PORD[b.PROGRAMACION]??9)||b.SIN_PROG-a.SIN_PROG);
+    else out.sort((a,b)=>(ORD[a.ESTADO]-ORD[b.ESTADO])||(b.FALTANTE-a.FALTANTE)||(b.DEUDA-a.DEUDA)||a.CODIGO.localeCompare(b.CODIGO));
+  }
+  return out;
+}
+function render(){
+  const n = (e)=>rows.filter(r=>r.ESTADO===e).length;
+  const conDeuda = rows.filter(r=>r.ESTADO!=='Sin deuda').length;
+  const pct = (c)=> conDeuda ? fmt.format(Math.round(c/conDeuda*1000)/10)+'% de los códigos con deuda' : '—';
+  const c=n('Cubre'), p=n('Cubre parcial'), s=n('Sin stock');
+  $('kDeuda').textContent=fmt.format(conDeuda); $('kCubre').textContent=fmt.format(c); $('kParcial').textContent=fmt.format(p); $('kSin').textContent=fmt.format(s); $('kSinDeuda').textContent=fmt.format(n('Sin deuda'));
+  const L=window.nvLines||[], nvSet=new Set(L.map(x=>x.NV)), nvRet=new Set(L.filter(x=>x.RETENIDA==='Sí').map(x=>x.NV));
+  $('kProgramar').textContent=fmt.format(nvSet.size);
+  $('pProgramar').textContent=`${fmt.format(L.length)} líneas · ${fmt.format(new Set(L.map(x=>x.CODIGO)).size)} códigos · ${fmt.format(nvRet.size)} NV retenidas`;
+  const ob=$('orphan'); ob.replaceChildren();
+  if(window.orphans && orphans.length){
+    const nvs=new Set(orphans.map(o=>o.nv));
+    const sm=document.createElement('summary'); sm.textContent=`⚠ ${fmt.format(orphans.length)} líneas programadas (${fmt.format(nvs.size)} NV) no aparecen como NV A/P con saldo en Vista Logística, por eso no se suman en las columnas de programado. Casi todas son NV más nuevas que la exportación de Vista Logística: carga una Vista Logística actualizada. (Clic para ver el detalle)`;
+    const det=document.createElement('details'); det.style.margin='0'; det.appendChild(sm);
+    const t=document.createElement('table'); const h=document.createElement('tr');
+    for(const c of ['Código','Producto','NV','Fecha prog.','Cant. programada']){ const e=document.createElement('th'); e.textContent=c; e.style.position='static'; h.appendChild(e); } t.appendChild(h);
+    for(const o of orphans){ const tr=document.createElement('tr'); for(const v of [o.cod,o.prod,o.nv,o.f,fmt.format(o.q)+' '+o.um]){ const e=document.createElement('td'); e.textContent=v; tr.appendChild(e);} t.appendChild(tr); }
+    det.appendChild(t); ob.appendChild(det); ob.style.display='';
+  } else ob.style.display='none';
+  $('pCubre').textContent=pct(c); $('pParcial').textContent=pct(p); $('pSin').textContent=pct(s);
+  const lead=$('lead'); lead.replaceChildren();
+  const b=(t)=>{const x=document.createElement('b');x.textContent=t;return x;};
+  lead.append('De ',b(fmt.format(conDeuda)),' códigos activos con saldo en NV aprobadas o pendientes, ',b(fmt.format(c)),' se cubren completos con bodega 2 + bodega 7, ',b(fmt.format(p)),' se cubren solo en parte y ',b(fmt.format(s)),' no tienen stock.');
+
+  const info=(i)=> i ? `${i.name} · cargado ${new Date(i.at).toLocaleString('es-CL')} · ${fmt.format(i.n)} registros` : '—';
+  $('infoStock').textContent = info(store.stockInfo);
+  $('infoVista').textContent = info(store.vistaInfo);
+
+  const gsel=$('fGrupo'), grupos=[...new Set(rows.map(r=>r.GRUPO))].sort();
+  gsel.replaceChildren(new Option('Todos los grupos',''), ...grupos.map(g=>new Option(g,g)));
+  if(!grupos.includes(state.grupo)) state.grupo=''; gsel.value=state.grupo;
+  renderTable(); renderExtra();
+}
+function renderHeader(){
+  const tr=$('hdr'); tr.replaceChildren();
+  for(const [k,label,cls] of COLS){
+    const th=document.createElement('th'); th.textContent=label; th.className=cls+(state.sort===k?' sorted'+(state.asc?' asc':''):'');
+    th.title='Ordenar'; th.onclick=()=>{ if(state.sort===k){ if(state.asc){state.sort=null;state.asc=false;} else state.asc=true; } else {state.sort=k;state.asc=false;} renderHeader(); renderTable(); };
+    tr.appendChild(th);
+  }
+}
+function renderTable(){
+  if(typeof closePop==='function') closePop();
+  const tb=$('tbody'); tb.replaceChildren();
+  const data=filtered();
+  $('count').textContent=`Mostrando ${fmt.format(data.length)} códigos`;
+  if(!data.length){ const tr=document.createElement('tr'),td=document.createElement('td'); td.colSpan=COLS.length; td.className='msg'; td.textContent='Ningún código coincide con los filtros.'; tr.appendChild(td); tb.appendChild(tr); return; }
+  const frag=document.createDocumentFragment();
+  for(const r of data){
+    const tr=document.createElement('tr');
+    for(const [k,,cls] of COLS){
+      const td=document.createElement('td'); td.className=cls;
+      if(k==='ESTADO'){ const ch=document.createElement('span'); ch.className='chip '+CHIP[r.ESTADO]; ch.textContent=r.ESTADO; td.appendChild(ch); }
+      else if(k==='PROGRAMACION'){ if(r.PROGRAMACION){ const ch=document.createElement('span'); ch.className='chip '+PCHIP[r.PROGRAMACION]; ch.textContent=r.PROGRAMACION; td.appendChild(ch); } }
+      else if(cls.includes('n')){ td.textContent=fmt.format(r[k]); if(r[k]===0) td.classList.add('zero'); if((k==='FALTANTE'||(k==='SIN_PROG'&&(r.PROGRAMACION==='Programar (hay stock)'||r.PROGRAMACION==='Programar parcial')))&&r[k]>0) td.classList.add('falt'); if(DRILL[k] && r[k]>0){ td.classList.add('drill'); td.dataset.k=k; td.dataset.cod=r.CODIGO; } }
+      else td.textContent=r[k];
+      tr.appendChild(td);
+    }
+    frag.appendChild(tr);
+  }
+  tb.appendChild(frag);
+}
+// ---------- Stock vs Deuda (rol vendedor) ----------
+const SV_COLS = [['CODIGO','CODIGO','sk1'],['PRODUCTO','PRODUCTO','prod sk2'],['UM','UM',''],['GRUPO','GRUPO',''],
+  ['STOCK_B2','STOCK B2','n'],['STOCK_B7','STOCK B7','n'],['STOCK_TOTAL','STOCK TOTAL','n bl'],['DEUDA','DEUDA NV','n'],['DISPONIBLE','DISPONIBLE','n bl'],['SV_ESTADO','ESTADO','']];
+let svState={deuda:'',grupo:'',q:''};
+const SV_CAT={cs_cd:'Con stock y con deuda', cs_sd:'Con stock y sin deuda', cd_ss:'Con deuda y sin stock'};
+const SV_COLOR={cs_cd:'#1f5fbf', cs_sd:'#14804a', cd_ss:'#c4321f'};
+function svRows(){ return rows.filter(r=>r.STOCK_TOTAL>0||r.DEUDA>0).map(r=>{ const c = r.STOCK_TOTAL>0 ? (r.DEUDA>0?'cs_cd':'cs_sd') : 'cd_ss';
+  return Object.assign(r,{DISPONIBLE:Math.max(0,r.STOCK_TOTAL-r.DEUDA), SV_CAT:c, SV_ESTADO:SV_CAT[c]}); }); }
+function svData(){ const q=svState.q.trim().toLowerCase();
+  return svRows().filter(r=>(!svState.deuda || (svState.deuda==='disp' ? r.DISPONIBLE>0 : r.SV_CAT===svState.deuda)) && (!svState.grupo||r.GRUPO===svState.grupo)
+    && (!q||r.CODIGO.toLowerCase().includes(q)||r.PRODUCTO.toLowerCase().includes(q)))
+    .sort((a,b)=>a.GRUPO.localeCompare(b.GRUPO)||a.CODIGO.localeCompare(b.CODIGO)); }
+function renderSV(){
+  const all=svRows(), tot=all.length, n={cs_cd:0,cs_sd:0,cd_ss:0};
+  for(const r of all) n[r.SV_CAT]++;
+  const pct=(x)=> tot ? fmt.format(Math.round(x/tot*1000)/10)+'%' : '—';
+  $('svK0').textContent=fmt.format(tot);
+  $('svK1').textContent=fmt.format(n.cs_cd); $('svP1').textContent=pct(n.cs_cd);
+  $('svK2').textContent=fmt.format(n.cs_sd); $('svP2').textContent=pct(n.cs_sd);
+  $('svK3').textContent=fmt.format(n.cd_ss); $('svP3').textContent=pct(n.cd_ss);
+  $('svK4').textContent=fmt.format(all.filter(r=>r.SV_CAT==='cs_cd'&&r.DISPONIBLE===0).length);
+  const bar=$('svBar'), leg=$('svLeg'); bar.replaceChildren(); leg.replaceChildren();
+  for(const k of ['cs_cd','cs_sd','cd_ss']){
+    const seg=document.createElement('div'); seg.style.width=(tot? n[k]/tot*100:0)+'%'; seg.style.background=SV_COLOR[k];
+    seg.textContent = tot && n[k]/tot>=0.06 ? pct(n[k]) : ''; seg.title=`${SV_CAT[k]}: ${fmt.format(n[k])} (${pct(n[k])})`;
+    seg.onclick=()=>svFilter(k); bar.appendChild(seg);
+    const l=document.createElement('span'); const dot=document.createElement('span'); dot.className='dot'; dot.style.background=SV_COLOR[k];
+    l.append(dot, `${SV_CAT[k]}: `); const bb=document.createElement('b'); bb.textContent=`${fmt.format(n[k])} (${pct(n[k])})`; l.appendChild(bb); leg.appendChild(l);
+  }
+  for(const t of document.querySelectorAll('.tile.sv')) t.classList.toggle('on', (t.dataset.sv||'')===svState.deuda);
+  $('bSV').textContent=fmt.format(tot);
+  const d=svData();
+  $('svCount').textContent=`Mostrando ${fmt.format(d.length)} códigos`;
+  bodySimple('svBody', SV_COLS, d, (td,k,r)=>{
+    if(k==='SV_ESTADO'){ const ch=document.createElement('span'); ch.className='chip '+(r.SV_CAT==='cs_cd'?'s1':r.SV_CAT==='cs_sd'?'l1':'s3'); ch.textContent=r.SV_ESTADO; td.appendChild(ch); return true; }
+    if(k==='DISPONIBLE'){ td.textContent=fmt.format(r.DISPONIBLE); td.classList.add(r.DISPONIBLE>0?'okv':'falt'); return true; }
+    return false; });
+  const gs=[...new Set(all.map(r=>r.GRUPO))].sort(), g=$('svGrupo'); g.replaceChildren(new Option('Todos los grupos',''),...gs.map(x=>new Option(x,x))); if(!gs.includes(svState.grupo)) svState.grupo=''; g.value=svState.grupo;
+  const fi=store.stockInfo, vi=store.vistaInfo, f=(i)=> i ? new Date(i.at).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'}) : '—';
+  $('svUpdated').textContent=`Datos: stock cargado ${f(fi)} · NV cargadas ${f(vi)}`;
+}
+
+// ---------- Secciones adicionales ----------
+const SD_COLS = [['CODIGO','CODIGO','sk1'],['PRODUCTO','PRODUCTO','prod sk2'],['UM','UM',''],['GRUPO','GRUPO',''],['STOCK_B2','STOCK B2','n'],['STOCK_B7','STOCK B7','n'],['STOCK_TOTAL','STOCK TOTAL','n bl']];
+const NV_COLS = [['NV','NV','sk1'],['ESTADO_NV','ESTADO',''],['RETENIDA','RETENIDA',''],['FECHA','FECHA EMISIÓN',''],['CLIENTE','CLIENTE','prod sk2'],['VENDEDOR','VENDEDOR',''],['CODIGO','CODIGO',''],['PRODUCTO','PRODUCTO','prod'],['UM','UM',''],
+  ['SALDO','SALDO POR DESPACHAR','n bl'],['PROGRAMADO','YA PROGRAMADO','n'],['PEND_PROG','SIN PROGRAMAR','n'],['STOCK_ASIG','STOCK DISPONIBLE ASIGNADO','n bl'],['COBERTURA','COBERTURA',''],['PROG_EST','PROGRAMACIÓN',''],['VALOR','SALDO $','n bl']];
+let sdState={grupo:'',q:''}, nvState={ven:'',prog:'',cob:'',ret:'',q:''}, curSec='secCob';
+function hdrSimple(id, cols){ const tr=$(id); tr.replaceChildren(); for(const [,l,c] of cols){ const th=document.createElement('th'); th.textContent=l; th.className=c; th.style.cursor='default'; tr.appendChild(th);} }
+function bodySimple(id, cols, data, cellFn){
+  const tb=$(id); tb.replaceChildren();
+  if(!data.length){ const tr=document.createElement('tr'),td=document.createElement('td'); td.colSpan=cols.length; td.className='msg'; td.textContent='No hay registros con estos filtros.'; tr.appendChild(td); tb.appendChild(tr); return; }
+  const frag=document.createDocumentFragment();
+  for(const r of data){ const tr=document.createElement('tr'); for(const [k,,c] of cols){ const td=document.createElement('td'); td.className=c; const v=r[k];
+      if(cellFn && cellFn(td,k,r)) {} else if(c.includes('n')){ td.textContent=fmt.format(v); if(v===0) td.classList.add('zero'); } else td.textContent=v;
+      tr.appendChild(td);} frag.appendChild(tr); }
+  tb.appendChild(frag);
+}
+function sdData(){ const q=sdState.q.trim().toLowerCase();
+  return rows.filter(r=>r.ESTADO==='Sin deuda' && r.STOCK_TOTAL>0 && (!sdState.grupo||r.GRUPO===sdState.grupo) && (!q||r.CODIGO.toLowerCase().includes(q)||r.PRODUCTO.toLowerCase().includes(q))).sort((a,b)=>b.STOCK_TOTAL-a.STOCK_TOTAL); }
+function nvData(){ const q=nvState.q.trim().toLowerCase();
+  return (window.nvLines||[]).filter(l=>(!nvState.ven||l.VENDEDOR===nvState.ven) && (!nvState.cob||l.COBERTURA===nvState.cob)
+    && (!nvState.prog||l.PROG_EST===nvState.prog) && (!nvState.ret||l.RETENIDA===nvState.ret)
+    && (!q||[l.NV,l.CLIENTE,l.CODIGO,l.PRODUCTO].some(x=>String(x).toLowerCase().includes(q))))
+    .sort((a,b)=>a.VENDEDOR.localeCompare(b.VENDEDOR)||a.CLIENTE.localeCompare(b.CLIENTE)||a._d.localeCompare(b._d)||a.NV.localeCompare(b.NV)); }
+function renderSD(){ const d=sdData(); $('sdCount').textContent=`Mostrando ${fmt.format(d.length)} códigos`; bodySimple('sdBody', SD_COLS, d); }
+function renderNV(){
+  const d=nvData();
+  $('nvCount').textContent=`Mostrando ${fmt.format(d.length)} líneas de ${fmt.format(new Set(d.map(x=>x.NV)).size)} NV`;
+  $('nvK1').textContent=fmt.format(new Set(d.map(x=>x.NV)).size); $('nvK2').textContent=fmt.format(d.length);
+  $('nvK3').textContent=fmt.format(new Set(d.map(x=>x.VENDEDOR)).size);
+  $('nvK4').textContent='$'+new Intl.NumberFormat('es-CL',{maximumFractionDigits:0}).format(d.reduce((a,x)=>a+x.VALOR,0));
+  bodySimple('nvBody', NV_COLS, d, (td,k,r)=>{
+    if(k==='COBERTURA'){ const ch=document.createElement('span'); ch.className='chip '+(r.COBERTURA==='Completa'?'l1':'l2'); ch.textContent=r.COBERTURA; td.appendChild(ch); return true; }
+    if(k==='PEND_PROG'){ td.textContent=fmt.format(r.PEND_PROG); td.classList.add('falt'); return true; }
+    if(k==='RETENIDA'){ if(r.RETENIDA==='Sí'){ const ch=document.createElement('span'); ch.className='chip p1'; ch.textContent='Sí'; td.appendChild(ch);} else td.textContent='No'; return true; }
+    if(k==='ESTADO_NV'){ td.textContent=r.ESTADO_NV; td.title=r.ESTADO_NV==='A'?'Aprobada':r.ESTADO_NV==='P'?'Pendiente':''; return true; }
+    if(k==='PROG_EST'){ const ch=document.createElement('span'); ch.className='chip '+(r.PROG_EST==='Sin programar'?'p1':'p2'); ch.textContent=r.PROG_EST; td.appendChild(ch); return true; }
+    if(k==='VALOR'){ td.textContent='$'+new Intl.NumberFormat('es-CL',{maximumFractionDigits:0}).format(r.VALOR); return true; }
+    return false; });
+}
+function renderExtra(){
+  const sd=rows.filter(r=>r.ESTADO==='Sin deuda' && r.STOCK_TOTAL>0);
+  $('bSD').textContent=fmt.format(sd.length); $('bNV').textContent=fmt.format(new Set((window.nvLines||[]).map(x=>x.NV)).size);
+  $('bCob').textContent=fmt.format(rows.filter(r=>r.ESTADO!=='Sin deuda').length);
+  const gs=[...new Set(sd.map(r=>r.GRUPO))].sort(), g=$('sdGrupo'); g.replaceChildren(new Option('Todos los grupos',''),...gs.map(x=>new Option(x,x))); if(!gs.includes(sdState.grupo)) sdState.grupo=''; g.value=sdState.grupo;
+  const vs=[...new Set((window.nvLines||[]).map(x=>x.VENDEDOR))].sort(), v=$('nvVen'); v.replaceChildren(new Option('Todos los vendedores',''),...vs.map(x=>new Option(x||'(sin vendedor)',x))); if(!vs.includes(nvState.ven)) nvState.ven=''; v.value=nvState.ven;
+  renderSD(); renderNV(); renderSV();
+}
+function showSec(id){
+  if(id==='secMaestro' && ROLE!=='admin') id='secSV';
+  if((id==='secCob'||id==='secSD'||id==='secNV') && ROLE==='vendedor') id='secSV';
+  curSec=id; for(const sct of document.querySelectorAll(".pane")) sct.hidden = sct.id!==id;
+  for(const b of document.querySelectorAll('.tab')) b.classList.toggle('on', b.dataset.sec===id);
+  if(typeof closePop==='function') closePop();
+}
+function exportXlsx(){
+  if(curSec!=='secCob'){
+    const [cols,data,sheet,file] = curSec==='secSV' ? [SV_COLS, svData(), 'Stock vs Deuda','Stock_vs_Deuda'] : curSec==='secSD' ? [SD_COLS, sdData(), 'Con stock sin deuda','Con_Stock_Sin_Deuda'] : [NV_COLS, nvData(), 'NV x despachar sin programar','NV_Por_Despachar_Con_Stock_Sin_Programar'];
+    const ws=XLSX.utils.json_to_sheet(data.map(r=>{ const o={}; for(const [k,l] of cols) o[l]=r[k]; return o; }));
+    ws['!cols']=cols.map(([k])=>({wch: (k==='PRODUCTO'||k==='CLIENTE')?40: k==='VENDEDOR'||k==='GRUPO'?22:14}));
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, sheet);
+    const d=new Date(), pad=(x)=>String(x).padStart(2,'0');
+    XLSX.writeFile(wb, `${file}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.xlsx`); return;
+  }
+  const data=filtered().map(r=>{ const o={}; for(const [k,label] of COLS) o[label]=r[k]; return o; });
+  const ws=XLSX.utils.json_to_sheet(data);
+  ws['!cols']=COLS.map(([k])=>({wch: k==='PRODUCTO'?45: k==='GRUPO'?22: 14}));
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Cobertura por codigo');
+  const d=new Date(), pad=(x)=>String(x).padStart(2,'0');
+  XLSX.writeFile(wb, `Stock_vs_Deuda_NV_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.xlsx`);
+}
+
+// ---------- Detalle (cliente / NV) ----------
+const pop = document.createElement('div'); pop.className='pop'; document.body.appendChild(pop);
+let pinned = null, hoverCell = null;
+function buildPop(td){
+  const r = rows.find(x=>x.CODIGO===td.dataset.cod); if(!r) return false;
+  const k = td.dataset.k, all = k==='DEUDA';
+  const det = r.det.filter(x=> all ? DEUDA_K.includes(x.k) : x.k===k).sort((a,b)=>b.saldo-a.saldo);
+  pop.replaceChildren();
+  const x=document.createElement('button'); x.className='x'; x.textContent='×'; x.title='Cerrar'; x.onclick=()=>closePop(); pop.appendChild(x);
+  const h=document.createElement('h4'); h.textContent=`${DRILL[k]} · ${fmt.format(r[k])} ${r.UM}`; pop.appendChild(h);
+  const sub=document.createElement('p'); sub.className='sub'; sub.textContent=`${r.CODIGO} — ${r.PRODUCTO}`; pop.appendChild(sub);
+  const t=document.createElement('table'), th=document.createElement('tr');
+  const isP=k.startsWith('PROG_');
+  const cols=['NV','Estado','Retenida', isP?'Fecha prog.':'Fecha emisión','Cliente','Vendedor'].concat(all?['Tipo']:[]).concat([isP?'Cant. programada':k==='SIN_PROG'?'Pendiente programar':'Saldo']);
+  for(const c of cols){ const e=document.createElement('th'); e.textContent=c; if(c==='Saldo') e.className='n'; th.appendChild(e); }
+  t.appendChild(th);
+  for(const d of det){
+    const tr=document.createElement('tr');
+    const vals=[d.nv,d.est||'',d.ret?'Sí':'No',d.fec,d.cli||'(sin nombre)',d.ven].concat(all?[DRILL[d.k]]:[]).concat([fmt.format(d.saldo)]);
+    vals.forEach((v,i)=>{ const e=document.createElement('td'); e.textContent=v; if(i===vals.length-1) e.className='n'; tr.appendChild(e); });
+    t.appendChild(tr);
+  }
+  pop.appendChild(t);
+  const hint=document.createElement('div'); hint.className='hint'; hint.textContent= pinned ? 'Clic fuera o Esc para cerrar' : 'Clic en la cantidad para dejarlo fijo'; pop.appendChild(hint);
+  return true;
+}
+function placePop(td){
+  const b=td.getBoundingClientRect(); pop.classList.add('show');
+  const pw=pop.offsetWidth, ph=pop.offsetHeight, vw=innerWidth, vh=innerHeight;
+  let left=Math.min(Math.max(8, b.right-pw), vw-pw-8), top=b.bottom+6;
+  if(top+ph>vh-8) top=Math.max(8, b.top-ph-6);
+  pop.style.left=left+'px'; pop.style.top=top+'px';
+}
+function showPop(td){ if(buildPop(td)) placePop(td); }
+function closePop(){ pop.classList.remove('show'); if(pinned) pinned.classList.remove('on'); pinned=null; }
+const tb=$('tbody');
+tb.addEventListener('mouseover', e=>{ const td=e.target.closest('td.drill'); if(!td||pinned||td===hoverCell) return; hoverCell=td; showPop(td); });
+tb.addEventListener('mouseout', e=>{ if(pinned) return; const to=e.relatedTarget; if(to && (pop.contains(to) || to.closest && to.closest('td.drill')===hoverCell)) return; hoverCell=null; pop.classList.remove('show'); });
+pop.addEventListener('mouseleave', e=>{ if(!pinned){ hoverCell=null; pop.classList.remove('show'); } });
+tb.addEventListener('click', e=>{ const td=e.target.closest('td.drill'); if(!td) return; e.stopPropagation(); if(pinned===td){ closePop(); return; } if(pinned) pinned.classList.remove('on'); pinned=td; td.classList.add('on'); showPop(td); });
+document.addEventListener('click', e=>{ if(pinned && !pop.contains(e.target)) closePop(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closePop(); });
+document.querySelector('.tablewrap').addEventListener('scroll', ()=>{ if(pinned) placePop(pinned); else pop.classList.remove('show'); });
+addEventListener('scroll', ()=>{ if(pinned) placePop(pinned); }, {passive:true});
+
+$('fStock').addEventListener('change', e=>handleFile(e.target,'stock'));
+$('fVista').addEventListener('change', e=>handleFile(e.target,'vista'));
+$('fEstado').addEventListener('change', e=>{state.estado=e.target.value; renderTable();});
+$('fGrupo').addEventListener('change', e=>{state.grupo=e.target.value; renderTable();});
+$('fBuscar').addEventListener('input', e=>{state.q=e.target.value; renderTable();});
+$('btnExportCob').addEventListener('click',()=>{ showSec('secCob'); exportXlsx(); });
+$('btnExportSD').addEventListener('click',()=>{ showSec('secSD'); exportXlsx(); });
+for(const t of document.querySelectorAll('.tile:not(.sv)')) t.addEventListener('click',()=>{ if(t.dataset.tab){ showSec(t.dataset.tab); return; } showSec('secCob'); state.estado=t.dataset.f; $('fEstado').value=state.estado; renderTable(); });
+for(const b of document.querySelectorAll('.tab')) b.addEventListener('click',()=>showSec(b.dataset.sec));
+$('sdGrupo').addEventListener('change',e=>{sdState.grupo=e.target.value; renderSD();});
+$('sdBuscar').addEventListener('input',e=>{sdState.q=e.target.value; renderSD();});
+$('nvVen').addEventListener('change',e=>{nvState.ven=e.target.value; renderNV();});
+$('nvProg').addEventListener('change',e=>{nvState.prog=e.target.value; renderNV();});
+$('nvCob').addEventListener('change',e=>{nvState.cob=e.target.value; renderNV();});
+$('nvRet').addEventListener('change',e=>{nvState.ret=e.target.value; renderNV();});
+$('nvBuscar').addEventListener('input',e=>{nvState.q=e.target.value; renderNV();});
+$('btnExportNV').addEventListener('click',()=>{ showSec('secNV'); exportXlsx(); });
+hdrSimple('sdHdr', SD_COLS); hdrSimple('nvHdr', NV_COLS);
+
+function svFilter(v){ svState.deuda=v; $('svDeuda').value=v; renderSV(); }
+$('svDeuda').addEventListener('change',e=>svFilter(e.target.value));
+for(const t of document.querySelectorAll('.tile.sv')) t.addEventListener('click',e=>{ e.stopPropagation(); svFilter(t.dataset.sv||''); });
+$('svGrupo').addEventListener('change',e=>{svState.grupo=e.target.value; renderSV();});
+$('svBuscar').addEventListener('input',e=>{svState.q=e.target.value; renderSV();});
+$('btnExportSV').addEventListener('click',()=>{ showSec('secSV'); exportXlsx(); });
+hdrSimple('svHdr', SV_COLS);
+
+// ---------- Roles, login y datos en la nube ----------
+const ROL_TXT = {admin:'Administrador', programador:'Programador', vendedor:'Vendedor'};
+let curVersion = null, unsubMeta = null, deferredPrompt = null;
+function setBoot(t){ const b=$('boot'); if(t){ b.textContent=t; b.hidden=false; } else b.hidden=true; }
+function showLogin(msg){
+  setBoot(null); ROLE=null; PROFILE=null;
+  document.body.classList.remove('r-admin','r-prog','r-vendedor'); document.body.classList.add('r-vendedor');
+  $('lgErr').textContent = msg || ''; $('login').hidden=false; $('lgBtn').disabled=false;
+  setTimeout(()=>$('lgUser').focus(),0);
+}
+function applyRole(p){
+  PROFILE=p; ROLE=p.rol;
+  document.body.classList.remove('r-admin','r-prog','r-vendedor');
+  document.body.classList.add(ROLE==='admin'?'r-admin':ROLE==='programador'?'r-prog':'r-vendedor');
+  $('uName').textContent=p.nombre||p.email; $('uRole').textContent=ROL_TXT[ROLE]||ROLE;
+  $('login').hidden=true;
+  showSec(ROLE==='vendedor' ? 'secSV' : 'secCob');
+  if(ROLE==='admin') loadUsers();
+}
+function updInfo(){
+  const f=(i)=> i ? `${new Date(i.at).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'})}${i.by?' por '+i.by:''}` : 'sin cargar';
+  $('topUpd').textContent=`Datos actualizados · Stock: ${f(store.stockInfo)} · NV: ${f(store.vistaInfo)}`;
+  const em=$('emptyMsg'), empty=!store.stock.length && !store.vista.length;
+  em.hidden=!empty;
+  em.textContent = ROLE==='admin' ? 'Aún no hay datos. Carga el Excel de stock y el de NV con programación con los botones de arriba; quedarán disponibles para todos los usuarios.' : 'Aún no hay datos cargados. El administrador debe cargar los archivos.';
+}
+async function onAuthChange(user){
+  if(unsubMeta){ unsubMeta(); unsubMeta=null; }
+  curVersion=null;
+  if(!user){ store={stock:[],vista:[],stockInfo:null,vistaInfo:null}; compute(); render(); showLogin(); return; }
+  setBoot('Verificando acceso…');
+  try{
+    const p = await FB.getProfile(user.uid);
+    if(!p || p.activo===false || !ROL_TXT[p.rol]){ await FB.logout(); showLogin('Tu usuario no tiene acceso a esta app. Contacta al administrador.'); return; }
+    p.email = p.email || user.email;
+    applyRole(p);
+    setBoot('Cargando datos…');
+    unsubMeta = FB.watchMeta(async (meta)=>{
+      if(!meta){ setBoot(null); store={stock:[],vista:[],stockInfo:null,vistaInfo:null}; compute(); render(); updInfo(); return; }
+      if(meta.version===curVersion) return;
+      curVersion=meta.version;
+      try{
+        const data = await FB.loadData(ROLE==='vendedor' ? 'vend' : 'full', meta);
+        store = data; compute(); render(); updInfo();
+        if(ROLE!=='admin' && curVersion && !document.hidden) {}
+      }catch(e){ console.error(e); toast('No se pudieron leer los datos: '+(e.code||e.message), true); }
+      setBoot(null);
+    }, (e)=>{ console.error(e); setBoot(null); toast('Sin permiso para leer los datos. Revisa las reglas de Firestore.', true); });
+  }catch(e){ console.error(e); showLogin('No se pudo verificar tu usuario ('+(e.code||e.message)+').'); }
+}
+function vendorStore(st){
+  const agg=new Map();
+  for(const v of st.vista){ const [cod,saldo,tipo,ret]=v; const k=cod+'|'+tipo+'|'+ret; agg.set(k,(agg.get(k)||0)+saldo); }
+  const codes=new Set([...agg.keys()].map(k=>k.split('|')[0]));
+  const vista=[...agg].map(([k,saldo])=>{ const [cod,tipo,ret]=k.split('|'); return [cod,saldo,tipo,+ret,'','','','',0,0,'','A']; });
+  const stock=st.stock.filter(r=>r[4]!==0||r[5]!==0||codes.has(r[0]));
+  return {stock, vista, stockInfo:st.stockInfo, vistaInfo:st.vistaInfo};
+}
+async function publishData(){
+  if(ROLE!=='admin') return;
+  setBoot('Guardando y publicando datos…');
+  try{
+    const v = await FB.saveData(store, vendorStore(store), PROFILE.nombre||PROFILE.email);
+    curVersion = v; updInfo();
+    toast('Datos guardados. Todos los usuarios ya ven la información actualizada.');
+  }catch(e){ console.error(e); toast('No se pudo guardar en la nube: '+(e.code||e.message), true); }
+  setBoot(null);
+}
+$('loginForm').addEventListener('submit', async e=>{
+  e.preventDefault(); $('lgErr').textContent=''; $('lgBtn').disabled=true;
+  try{ await FB.login($('lgUser').value.trim(), $('lgPass').value); $('lgPass').value=''; }
+  catch(err){
+    const c=err.code||'';
+    $('lgErr').textContent = /invalid-credential|wrong-password|user-not-found|invalid-email/.test(c) ? 'Correo o clave incorrectos.' : c==='auth/too-many-requests' ? 'Demasiados intentos. Espera unos minutos.' : c==='auth/network-request-failed' ? 'Sin conexión a internet.' : 'No se pudo ingresar ('+c+').';
+    $('lgBtn').disabled=false;
+  }
+});
+for(const b of document.querySelectorAll('.eye[data-eye]')) b.addEventListener('click',()=>{ const i=$(b.dataset.eye), show=i.type==='password'; i.type=show?'text':'password'; b.textContent=show?'🙈':'👁'; b.title=b.ariaLabel=show?'Ocultar clave':'Mostrar clave'; i.focus(); });
+$('btnLogout').addEventListener('click', async ()=>{ closePop(); await FB.logout(); });
+
+// ---------- Maestro de usuarios (solo Administrador) ----------
+const ROL_IN = (r)=>{ const n=norm(r); return n.startsWith('admin') ? 'admin' : n.startsWith('program') ? 'programador' : n.startsWith('vend') ? 'vendedor' : ''; };
+function mlog(t, ok){ const d=document.createElement('div'); d.className=ok?'ok':'er'; d.textContent=(ok?'✔ ':'✖ ')+t; $('mLog').prepend(d); }
+const AUTH_ERR = {'auth/email-already-in-use':'el correo ya existe con otra clave','auth/invalid-email':'correo no válido','auth/weak-password':'la clave debe tener al menos 6 caracteres','auth/invalid-credential':'clave actual incorrecta','auth/wrong-password':'clave actual incorrecta','auth/user-not-found':'el correo no existe','auth/too-many-requests':'demasiados intentos, espera unos minutos'};
+const errTxt=(e)=> AUTH_ERR[e.code] || e.code || e.message;
+async function loadUsers(){
+  const tb=$('mUsers'); tb.replaceChildren();
+  let list=[]; try{ list = await FB.listUsers(); }catch(e){ const tr=document.createElement('tr'),td=document.createElement('td'); td.colSpan=5; td.className='msg'; td.textContent='No se pudo leer la lista de usuarios ('+(e.code||e.message)+').'; tr.appendChild(td); tb.appendChild(tr); return; }
+  list.sort((a,b)=>(a.rol||'').localeCompare(b.rol||'')||(a.nombre||'').localeCompare(b.nombre||''));
+  for(const u of list){
+    const tr=document.createElement('tr');
+    const td=(t)=>{ const x=document.createElement('td'); x.textContent=t; tr.appendChild(x); return x; };
+    td(u.nombre||''); td(u.email||'');
+    const tr3=document.createElement('td'); const sel=document.createElement('select');
+    for(const [v,l] of Object.entries(ROL_TXT)) sel.appendChild(new Option(l,v)); sel.value=u.rol; tr3.appendChild(sel); tr.appendChild(tr3);
+    const est=td(u.activo===false?'Inactivo':'Activo'); est.style.color=u.activo===false?'var(--bad)':'var(--ok)';
+    const ac=document.createElement('td'); ac.style.whiteSpace='nowrap';
+    const bS=document.createElement('button'); bS.className='btn sm'; bS.textContent='Guardar rol';
+    bS.onclick=async()=>{ if(u.id===FB.uid() && sel.value!=='admin'){ toast('No puedes quitarte el rol de Administrador a ti mismo.', true); sel.value='admin'; return; } try{ await FB.updateUser(u.id,{rol:sel.value}); toast(`Rol de ${u.nombre||u.email} actualizado.`); loadUsers(); }catch(e){ toast('Error: '+errTxt(e), true); } };
+    const bA=document.createElement('button'); bA.className='btn sec sm'; bA.style.marginLeft='6px'; bA.textContent=u.activo===false?'Activar':'Desactivar';
+    bA.onclick=async()=>{ if(u.id===FB.uid()){ toast('No puedes desactivarte a ti mismo.', true); return; } try{ await FB.updateUser(u.id,{activo:u.activo===false}); toast(`${u.nombre||u.email}: ${u.activo===false?'activado':'desactivado'}.`); loadUsers(); }catch(e){ toast('Error: '+errTxt(e), true); } };
+    ac.append(bS,bA); tr.appendChild(ac); tb.appendChild(tr);
+  }
+}
+async function createOrUpdate(nombre, email, clave, rol){
+  email=email.trim().toLowerCase();
+  const uid = await FB.createAuthUser(email, clave);
+  await FB.setUser(uid, {nombre:nombre.trim(), email, rol, activo:true});
+  return uid;
+}
+$('mCreate').addEventListener('submit', async e=>{
+  e.preventDefault();
+  try{ await createOrUpdate($('mcNombre').value, $('mcCorreo').value, $('mcClave').value, $('mcRol').value); toast('Usuario creado: '+$('mcCorreo').value); mlog('Creado '+$('mcCorreo').value, true); e.target.reset(); loadUsers(); }
+  catch(err){ toast('No se pudo crear: '+errTxt(err), true); }
+});
+$('mPass').addEventListener('submit', async e=>{
+  e.preventDefault();
+  try{ await FB.changePassword($('mpCorreo').value.trim(), $('mpActual').value, $('mpNueva').value); toast('Clave cambiada para '+$('mpCorreo').value); e.target.reset(); }
+  catch(err){ toast('No se pudo cambiar: '+errTxt(err), true); }
+});
+$('mRefresh').addEventListener('click', loadUsers);
+$('mPlantilla').addEventListener('click',()=>{
+  const ws=XLSX.utils.aoa_to_sheet([['Nombre','Correo','Clave','Rol'],['Juan Pérez','jperez@petroflex.cl','clave123','Vendedor'],['María Soto','msoto@petroflex.cl','clave456','Programador']]);
+  ws['!cols']=[{wch:28},{wch:32},{wch:16},{wch:16}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Usuarios'); XLSX.writeFile(wb,'Plantilla_Usuarios_Stock_vs_Deuda.xlsx');
+});
+$('mExcel').addEventListener('change', e=>{
+  const f=e.target.files&&e.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=async ev=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'});
+      const r=readSheetRows(wb,{nom:['nombre'],mail:['correo','email','mail'],'pw?':['clave','contrasena','password'],rol:['rol','perfil']});
+      if(!r) throw new Error('No encontré las columnas Nombre, Correo, Clave y Rol.');
+      $('mLog').replaceChildren();
+      let ok=0, bad=0;
+      for(const a of r.rows){
+        if(!a) continue; const email=txt(a[r.idx.mail]).toLowerCase(); if(!email) continue;
+        const nombre=txt(a[r.idx.nom]), clave=r.idx.pw>=0?txt(a[r.idx.pw]):'', rol=ROL_IN(a[r.idx.rol]);
+        if(!rol){ mlog(`${email}: rol "${txt(a[r.idx.rol])}" no válido`, false); bad++; continue; }
+        try{ await createOrUpdate(nombre,email,clave,rol); mlog(`${email} (${ROL_TXT[rol]})`, true); ok++; }
+        catch(err){ mlog(`${email}: ${errTxt(err)}`, false); bad++; }
+      }
+      toast(`Carga de usuarios terminada: ${ok} correctos, ${bad} con error.`, bad>0);
+      loadUsers();
+    }catch(err){ toast(err.message||'No se pudo leer el Excel.', true); }
+    e.target.value='';
+  };
+  rd.readAsArrayBuffer(f);
+});
+
+// ---------- Instalar como app ----------
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferredPrompt=e; $('btnInstall').hidden=false; });
+$('btnInstall').addEventListener('click', async ()=>{ if(!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; $('btnInstall').hidden=true; });
+if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+renderHeader(); compute(); render(); updInfo();
+window.appStart = ()=> FB.onAuth(onAuthChange);
+if(window.FB) window.appStart();
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, updatePassword, setPersistence, inMemoryPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, collection, writeBatch, onSnapshot } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBoDNexCeQRtWm_4ms58Gk4NorJ8SeCAsQ",
+  authDomain: "stock-vs-deuda.firebaseapp.com",
+  projectId: "stock-vs-deuda",
+  storageBucket: "stock-vs-deuda.firebasestorage.app",
+  messagingSenderId: "890366304547",
+  appId: "1:890366304547:web:719bc178e334f215f32c96"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+await setPersistence(auth, browserLocalPersistence).catch(()=>{});
+// App secundaria: para crear usuarios / cambiar claves sin cerrar la sesión del Administrador
+const app2 = initializeApp(firebaseConfig, 'maestro');
+const auth2 = getAuth(app2);
+await setPersistence(auth2, inMemoryPersistence).catch(()=>{});
+
+const CHUNK = 300000;  // caracteres por documento (límite Firestore 1 MB)
+const split = (str)=>{ const out=[]; for(let i=0;i<str.length;i+=CHUNK) out.push(str.slice(i,i+CHUNK)); return out.length?out:['']; };
+
+window.FB = {
+  uid: ()=> auth.currentUser && auth.currentUser.uid,
+  onAuth: (cb)=> onAuthStateChanged(auth, cb),
+  login: (email, pass)=> signInWithEmailAndPassword(auth, email, pass),
+  logout: ()=> signOut(auth),
+  getProfile: async (uid)=>{ const s=await getDoc(doc(db,'usuarios',uid)); return s.exists()? s.data() : null; },
+  watchMeta: (cb, errCb)=> onSnapshot(doc(db,'config','meta'), s=> cb(s.exists()? s.data() : null), errCb),
+  loadData: async (kind, meta)=>{
+    const n = kind==='vend' ? meta.vendParts : meta.fullParts;
+    const snaps = await Promise.all(Array.from({length:n},(_,i)=> getDoc(doc(db, kind, 'p'+i))));
+    const str = snaps.map(s=> s.exists()? s.data().d : '').join('');
+    return JSON.parse(str);
+  },
+  saveData: async (full, vend, by)=>{
+    const fullParts = split(JSON.stringify(full)), vendParts = split(JSON.stringify(vend));
+    const old = (await getDoc(doc(db,'config','meta'))).data() || {};
+    const version = Date.now();
+    const b = writeBatch(db);
+    fullParts.forEach((d,i)=> b.set(doc(db,'full','p'+i), {d, version}));
+    vendParts.forEach((d,i)=> b.set(doc(db,'vend','p'+i), {d, version}));
+    for(let i=fullParts.length;i<(old.fullParts||0);i++) b.delete(doc(db,'full','p'+i));
+    for(let i=vendParts.length;i<(old.vendParts||0);i++) b.delete(doc(db,'vend','p'+i));
+    b.set(doc(db,'config','meta'), {version, fullParts:fullParts.length, vendParts:vendParts.length, stockInfo:full.stockInfo||null, vistaInfo:full.vistaInfo||null, by});
+    await b.commit();
+    return version;
+  },
+  listUsers: async ()=> (await getDocs(collection(db,'usuarios'))).docs.map(d=>({id:d.id, ...d.data()})),
+  setUser: (uid, data)=> setDoc(doc(db,'usuarios',uid), data, {merge:true}),
+  updateUser: (uid, data)=> updateDoc(doc(db,'usuarios',uid), data),
+  createAuthUser: async (email, pass)=>{
+    try{ const c = await createUserWithEmailAndPassword(auth2, email, pass); const uid=c.user.uid; await signOut(auth2); return uid; }
+    catch(e){
+      if(e.code==='auth/email-already-in-use' && pass){ // ya existe: si la clave coincide, se recupera su UID para actualizar nombre/rol
+        const c = await signInWithEmailAndPassword(auth2, email, pass).catch(()=>{ throw e; });
+        const uid=c.user.uid; await signOut(auth2); return uid;
+      }
+      throw e;
+    }
+  },
+  changePassword: async (email, actual, nueva)=>{
+    const c = await signInWithEmailAndPassword(auth2, email, actual);
+    await updatePassword(c.user, nueva); await signOut(auth2);
+  }
+};
+if(window.appStart) window.appStart();
+</script>
+</body>
+</html>
